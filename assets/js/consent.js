@@ -12,22 +12,30 @@
   const KEY = "lk-analytics-consent";
   const VERSION = "1";
   const MAX_AGE_DAYS = 365;
-  const de = (document.documentElement.lang || "en").startsWith("de");
-  const T = de ? {
+  const lang = (document.documentElement.lang || "en").slice(0, 2);
+  const TEXTS = { de: {
     title: "Optionale Reichweitenmessung",
     text: "Dürfen wir anonym messen, welche Seiten gelesen werden? Dafür nutzen wir Umami auf unserem eigenen Server in Deutschland, ohne Cookies und ohne Werbung. Ohne Ihre Zustimmung wird nichts gemessen; die Website funktioniert genauso.",
     allow: "Messung erlauben", reject: "Ablehnen", more: "Mehr dazu in der Datenschutzerklärung",
     now: (c) => c === "allow" ? "Aktuell: Messung erlaubt." : c === "reject" ? "Aktuell: Messung abgelehnt." : "Aktuell: keine Auswahl, also keine Messung.",
     saved: (c) => c === "allow" ? "Gespeichert: Messung erlaubt." : "Gespeichert: Messung abgelehnt.",
     privacy: "/datenschutz/#reichweitenmessung",
-  } : {
+  }, da: {
+    title: "Frivillig statistik",
+    text: "Må vi anonymt måle, hvilke sider der bliver læst? Vi bruger Umami på vores egen server i Tyskland, uden cookies og uden reklame. Uden dit samtykke måler vi intet; hjemmesiden virker på samme måde.",
+    allow: "Tillad statistik", reject: "Afvis statistik", more: "Mere i privatlivspolitikken",
+    now: (c) => c === "allow" ? "Lige nu: statistik er tilladt." : c === "reject" ? "Lige nu: statistik er afvist." : "Lige nu: intet valg, så der måles ikke.",
+    saved: (c) => c === "allow" ? "Gemt: statistik er tilladt." : "Gemt: statistik er afvist.",
+    privacy: "/da/privatlivspolitik/#statistik",
+  }, en: {
     title: "Optional reach measurement",
     text: "May we measure anonymously which pages are read? We use Umami on our own server in Germany, without cookies and without advertising. Without your consent nothing is measured; the website works the same.",
     allow: "Allow analytics", reject: "Reject analytics", more: "More in the privacy policy",
     now: (c) => c === "allow" ? "Currently: analytics allowed." : c === "reject" ? "Currently: analytics rejected." : "Currently: no choice made, so no analytics.",
     saved: (c) => c === "allow" ? "Saved: analytics allowed." : "Saved: analytics rejected.",
-    privacy: "/datenschutz/#reach",
-  };
+    privacy: "/en/privacy/#reach",
+  } };
+  const T = TEXTS[lang] || TEXTS.en;
 
   function read() {
     let raw = null;
@@ -44,10 +52,10 @@
 
   // Every event passes here first: no consent (now, or withdrawn in any tab) -> nothing is sent.
   let current = read();
-  window.gdConsentBeforeSend = function (type, payload) {
+  window.lkConsentBeforeSend = function (type, payload) {
     if (read() !== "allow" && current !== "allow") return null;
     if (read() === "reject") return null;
-    return typeof window.gdUmamiBeforeSend === "function" ? window.gdUmamiBeforeSend(type, payload) : null;
+    return typeof window.lkUmamiBeforeSend === "function" ? window.lkUmamiBeforeSend(type, payload) : null;
   };
 
   let loaded = false;
@@ -65,7 +73,7 @@
       s.src = me.getAttribute("data-umami-src");
       s.defer = true;
       const attrs = { "website-id": me.getAttribute("data-website-id"), "domains": me.getAttribute("data-domains"),
-        "do-not-track": "true", "exclude-search": "true", "exclude-hash": "true", "before-send": "gdConsentBeforeSend" };
+        "do-not-track": "true", "exclude-search": "true", "exclude-hash": "true", "before-send": "lkConsentBeforeSend" };
       for (const k in attrs) s.setAttribute("data-" + k, attrs[k]);
       document.head.appendChild(s);
     };

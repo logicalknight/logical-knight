@@ -4,72 +4,60 @@ Internal. Kept under `.github/` so GitHub Pages does not publish it.
 
 ## Positioning
 
-Logical Knight is the **company**: a small, focused software company that builds practical software for small and
-growing businesses. It works as a compact team that keeps decisions close to the work and moves quickly from a useful
-idea to a working version. It looks for real business problems and builds focused tools around them. Products sit under the
-company story, never in place of it.
+Logical Knight is a **B2B supplier of refurbished hardware** and a **custom software company**. There are two divisions
+and nothing else: Hardware (iPhones, Samsung smartphones, laptops, desktops, tablets, monitors, IT accessories; quotation
+only) and Software (custom development, business applications, process automation, data analytics, AI solutions, system
+integration, business management systems; built to the customer's requirements).
 
 - Name: **Logical Knight**, singular, always. Protected from page translation (`translate="no"`).
-- Core line: **Hard problems. Simple software.** / **Schwierige Probleme. Einfache Software.**
-- Current products: **IPPC Ledger** (status: Pilot phase / Pilotphase) and **Data Workbench** (status: Free Early
-  Access / Kostenloser Vorabzugang). Show nothing else as a product.
+- The former standalone products were retired on 13 December 2026. Never mention, link or market them. Their pages,
+  documents and pictures are deleted (old addresses give 404); source and agreements are kept in the private repositories.
+  The applications keep running for existing users, whose privacy information is section 5 of the privacy policy.
 - No invented size, team, offices, clients, partners, numbers, testimonials, awards or founding year. The founding
   year is not recorded anywhere; add it only after the owner confirms it.
 - No founder-centred marketing: never "founder-led", "run by its founder", "inhabergeführt" or "gründergeführt",
   and nothing that reads as a one-person business ("we review every request personally"). Say "small, focused
-  software company", "compact team", "Kleines Team. Kurze Wege." `test_site.py` checks this. The provider's name in
-  the Impressum and Datenschutz is legal information, not marketing, and stays.
+  software company", "compact team", "Kleines Team. Kurze Wege." `test_site.py` checks this. The owner's name and
+  title on the company page and in the legal texts are company information, not marketing.
+- Company details (CVR number, owner, address, legal form, VAT) come only from `company_identity.py` and only from the official
+  registration. An unknown address shows `TODO-OWNER`, and `check_site.py` then refuses publication.
 
 ## Voice
 
 Short sentences, normal words, concrete examples. Warm and direct; understandable at B1/B2. No hype words (leverage,
 empower, transformative, cutting-edge, ecosystem, seamless, innovative, unlock, world-class...); `test_site.py` checks
-for them. German is written, not translated: natural, simple, "Sie", few English words ("Vorabzugang", not
-"Early Access"; the Data Workbench page explains that the app itself is English and
-calls the programme "Free Early Access").
+for them. German is written, not translated: natural, simple, "Sie", few English words.
 
 ## Information architecture
 
-| Page | English | German |
-|---|---|---|
-| Home | `/` | `/de/` |
-| Company (with "How we build" at `#how-we-build` / `#so-arbeiten-wir`) | `/en/company/` | `/de/unternehmen/` |
-| Products | `/en/products/` | `/de/produkte/` |
-| Data Workbench | `/en/data-workbench/` | `/de/data-workbench/` |
-| IPPC Ledger | `/en/ippc-ledger/` | `/de/ippc-ledger/` |
-| IPPC Ledger guide | `/en/ippc-ledger/getting-started/` | `/de/ippc-ledger/erste-schritte/` |
-| Contact | `/en/contact/` | `/de/kontakt/` |
-| Impressum, Datenschutz | `/impressum/`, `/datenschutz/` (German with an English section) | |
+| Page | English | German | Danish |
+|---|---|---|---|
+| Home | `/` | `/de/` | `/da/` |
+| Hardware division | `/en/hardware/` | `/de/hardware/` | `/da/hardware/` |
+| Catalogue and quotation request | `/en/hardware/catalogue/` | `/de/hardware/katalog/` | `/da/hardware/katalog/` |
+| Software division | `/en/software/` | `/de/software/` | `/da/software/` |
+| Company | `/en/company/` | `/de/unternehmen/` | `/da/virksomheden/` |
+| Contact | `/en/contact/` | `/de/kontakt/` | `/da/kontakt/` |
+| Legal notice | `/en/legal-notice/` | `/impressum/` | `/da/juridiske-oplysninger/` |
+| Privacy policy | `/en/privacy/` | `/datenschutz/` | `/da/privatlivspolitik/` |
 
-Redirects: `/en/` → `/`, `/ippc-ledger/` → `/de/ippc-ledger/`, `/kontakt/` → `/de/kontakt/`, `/contact/` →
-`/en/contact/`. Company pages stay on logicalknight.com. Applications run on their own subdomains
-(`app.` IPPC Ledger, `workbench.` Data Workbench); this site explains them and links to them, it never copies them.
+Redirects: `/en/` → `/`, `/kontakt/` → `/de/kontakt/`, `/contact/` →
+`/en/contact/`. The site does not link to the applications.
 
-Navigation: Company · Products · How we build · Contact, EN/DE switch, one primary button (default "See our
-products"; product pages use their own action). Nothing internal (marketing, staff tools) in public navigation.
-Footer: brand and hello@, Company / Products / Legal, language.
+Navigation: Hardware · Software · Company · Contact, EN/DE/DA switch, one primary button ("Request a quotation").
+Nothing internal in public navigation. Footer: brand, hello@ and CVR number, Company / Hardware / Software / Legal, language.
 
 ## Languages
 
-Every page exists in both languages with the same content (`ROUTES` in `build_site.py`). The switch leads to the
-same page in the other language; `hreflang` pairs and the sitemap list both. Legal pages are one bilingual page each.
-
-## Products
-
-A product page explains the problem, how the product works, what stays under human control, the honest status and
-limits, and what it does **not** do. Only describe behaviour that exists. Screenshots must be real screens of the
-product (invented demo data is fine and is labelled); never mock a screenshot. The Data Workbench review table is an
-illustration and says so.
-
-Adding a product: add its page builder and content, its `ROUTES` entry (both languages), an entry in `PRODUCTS`
-(name, status only if verified, one-line problem, one-line solution, a real screenshot or none), and its footer link.
-The homepage, products page and footer then list it; the layout needs no change. Do not show placeholder or "coming
-soon" product cards; "More to come" stays a sentence.
+Every page exists in English, German and Danish with the same content (`ROUTES` in `build_site.py`; Danish texts in
+`content_da.py`). The homepage `/` sends browsers that prefer Danish to `/da/` when they arrive from outside
+(`assets/js/language.js`, nothing stored). The switch leads to the
+same page in the other language; `hreflang` and the sitemap list all three.
 
 ## Crest
 
 Only the approved crest, `assets/img/logical-knight-logo.png` (138 x 134, SHA-256
-`eecf11b45128edef585e8aeeae73c20e3b85112d66a6991f0aafa7e03c839fde`, the same file as Data Workbench). Never edit,
+`eecf11b45128edef585e8aeeae73c20e3b85112d66a6991f0aafa7e03c839fde`). Never edit,
 resize, recolour, trace or regenerate it; tests pin the hash and refuse any other PNG logo. All presentation is CSS:
 
 - **Lockup** in header and footer: crest in a 40 px box + "Logical Knight".
@@ -98,25 +86,36 @@ resize, recolour, trace or regenerate it; tests pin the hash and refuse any othe
 
 ## Visual system
 
-`assets/css/tokens.css` is copied unchanged from Data Workbench; `site.css` only lays pages out. White and
+`assets/css/tokens.css` holds the values; `site.css` only lays pages out. White and
 near-white canvas, ink type, cyan for atmosphere and links, violet only for the primary action. System fonts, no
 downloads. Lists and hairline-ruled grids instead of card grids. No dark theme, gradients-as-decoration, robots,
 stock photos or AI-looking illustration.
 
-## Contact
+## Catalogue, quotation requests and contact
 
-There is no form backend (GitHub Pages is static). The contact page prepares an e-mail in the visitor's own mail app
-(name, company, problem, today's workaround; no e-mail field needed) and sends nothing itself; without JavaScript it
-shows the address. General: hello@logicalknight.com. Support for existing users: support@logicalknight.com. A real
-form would need a server-side endpoint, spam protection and a privacy-policy update first.
+- Never on the site: prices, stock, supplier names or links, purchase costs, margins, warranty or delivery promises.
+- `PUBLISHED_LISTINGS` (`content_divisions.py`) holds approved ERPNext listings. While it is empty, the catalogue page
+  shows the categories and a free-text request. Demonstration listings exist only in preview builds (`--demo`).
+- `ENQUIRY_ENDPOINT` empty: both forms prepare an e-mail in the visitor's mail app and send nothing themselves. Set to
+  the relay (`https://enquiry.logicalknight.com/v1/enquiry`): both forms post there (Hardware quotation, Software
+  contact), fall back to e-mail if that fails, and section 4b appears in the privacy policy. Set it only after the relay
+  is deployed and the owner approved both; give the privacy policy a new version date in the same change.
+- Without JavaScript both pages show the address. General: hello@, existing customers: support@logicalknight.com.
 
 ## Build and checks
 
 ```
-python .github/scripts/build_site.py     # writes every page from the source
-python .github/scripts/test_site.py      # routes, parity, links, crest, seal, metadata, copy rules
+python .github/scripts/build_site.py     # writes every published page from the source
+python .github/scripts/test_site.py      # routes, parity, links, crest, seal, metadata, copy rules, no demo listings
 python .github/scripts/check_site.py     # translation protection, retired names, owner markers (--live: app links)
-python .github/scripts/preview.py        # local preview at http://127.0.0.1:8766/
+python .github/scripts/preview.py        # local preview at http://127.0.0.1:8766/ (--root DIR: a preview copy)
+# browser test (Edge, Node 22+): three previews, then the test
+python .github/scripts/build_site.py --demo --out DEMO
+python .github/scripts/build_site.py --endpoint http://127.0.0.1:8095/v1/enquiry --out EP
+python .github/scripts/preview.py --port 8766 --root DEMO
+python .github/scripts/preview.py --port 8767
+python .github/scripts/preview.py --port 8768 --root EP
+node .github/scripts/browser_test.mjs SCREENSHOT_DIR
 ```
 
 CI rebuilds and fails if the committed pages differ from the source. Legal texts live verbatim in

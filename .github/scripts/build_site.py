@@ -1,11 +1,12 @@
-"""Builds every page of logicalknight.com from one source, so English and German always carry the same information and
-the same layout. Edit the content here (company pages) or in content_ippc.py (IPPC Ledger), then run:
+"""Builds every page of logicalknight.com from one source, so English, German and Danish always carry the same information and
+the same layout. Edit the content here (company pages), in the content_*.py files (Danish: content_da.py) or the company
+details in company_identity.py, then run:
 
     python .github/scripts/build_site.py
 
 The output is plain static HTML for GitHub Pages; there is no build step at publish time, so the generated files are
-committed. CI rebuilds and fails if the committed pages differ from this source. Legal texts (Impressum,
-Datenschutz) are kept verbatim in .github/site/legal/ and only wrapped in the site layout here. Not published (dot
+committed. CI rebuilds and fails if the committed pages differ from this source. The privacy policy texts
+are in .github/site/legal/. Not published (dot
 directory). Standard library only.
 """
 
@@ -17,12 +18,17 @@ from html import escape
 from pathlib import Path
 from urllib.parse import quote
 
-from content_bow import BOW
-from content_ippc import APP, GS, OVERVIEW, T as IPPC
-from content_shopify import APP as SHOPIFY_APP, SHOP_FILES
+import company_identity as identity
+import content_da as da
+from content_divisions import (CATALOGUE, CATEGORIES, DEMO_LISTINGS, ENQUIRY_ENDPOINT, GRADES, GRADES_NOTE,
+                               GRADES_PROVISIONAL, HARDWARE, HOME2, PUBLISHED_LISTINGS, SOFTWARE)
 
 ROOT = Path(__file__).resolve().parents[2]
+LISTINGS = PUBLISHED_LISTINGS   # outputs() switches this and ENQUIRY_ENDPOINT for previews and tests
 SITE = "https://logicalknight.com"
+LANGS = {"en": "English", "de": "Deutsch", "da": "Dansk"}   # order of the language switch and of every (en, de, da) tuple
+LOCALES = {"en": "en_GB", "de": "de_DE", "da": "da_DK"}
+PRIVACY_VERSION = "2026-12-13.3"
 LEGAL_SRC = ROOT / ".github" / "site" / "legal"
 
 # The approved Logical Knight crest, byte-for-byte as supplied (138 x 134 px, transparent PNG). Never edited, resized
@@ -32,22 +38,18 @@ CREST_W, CREST_H = 138, 134
 
 HELLO = "hello@logicalknight.com"
 SUPPORT = "support@logicalknight.com"
-WB = "https://workbench.logicalknight.com"
-WB_EARLY = f"{WB}/early-access"
-WB_LOGIN = f"{WB}/login"
 
-BRANDS = ("Logical Knight", "IPPC Ledger", "Data Workbench")
+BRANDS = ("Logical Knight",)
 
-# Opt-in reach measurement with Umami, run by us on the company server (Growth Desk reads it; Datenschutz section
+# Opt-in reach measurement with Umami, run by us on the company server (Datenschutz section
 # 3a). Pages load only assets/js/consent.js: it asks first and loads the tracker only after "Allow"; rejecting or
 # ignoring the notice loads nothing. The website id is public by design. The query string and fragment are stripped
-# before anything is sent; assets/js/umami-campaign.js then lets through only the campaign codes listed here (the
-# same list as Growth Desk's UMAMI_CAMPAIGN_CODES; 1-40 of a-z 0-9 - _). Empty = no campaign code is ever sent.
+# before anything is sent; assets/js/umami-campaign.js then lets through only the campaign codes listed here
+# (1-40 of a-z 0-9 - _). Empty = no campaign code is ever sent.
 UMAMI_SCRIPT = "https://stats.logicalknight.com/script.js"
 UMAMI_WEBSITE_ID = "45510b01-dd9d-4f28-a8f1-5f013c924c58"
-# IPPC pilot launch, October 2026 (organic posts only; Growth Desk: GD_UMAMI_CAMPAIGN_CODES=ippc_pilot_202610)
 CAMPAIGN_CODES = {"utm-source": "linkedin,youtube,facebook,instagram,tiktok,reddit", "utm-medium": "organic_social",
-                  "utm-campaign": "ippc_pilot_202610"}
+                  "utm-campaign": ""}
 
 
 def analytics_tags() -> str:
@@ -55,35 +57,38 @@ def analytics_tags() -> str:
     return (f'\n  <script defer src="/assets/js/consent.js" data-umami-src="{UMAMI_SCRIPT}"'
             f' data-website-id="{UMAMI_WEBSITE_ID}" data-domains="logicalknight.com"{codes}></script>')
 
-# Every page that exists in both languages: key -> (English path, German path). The language switch always leads to
-# the same page in the other language.
+# Every page, in every language: key -> (English, German, Danish path). The language switch always leads to the same
+# page in the other language.
 ROUTES = {
-    "home": ("/", "/de/"),
-    "company": ("/en/company/", "/de/unternehmen/"),
-    "products": ("/en/products/", "/de/produkte/"),
-    "dw": ("/en/data-workbench/", "/de/data-workbench/"),
-    "dw_shopify": ("/en/data-workbench/shopify/", "/de/data-workbench/shopify/"),
-    "ippc": ("/en/ippc-ledger/", "/de/ippc-ledger/"),
-    "ippc_gs": ("/en/ippc-ledger/getting-started/", "/de/ippc-ledger/erste-schritte/"),
-    "bow": ("/en/ippc-ledger/bow-making/", "/de/ippc-ledger/bogenbau/"),
-    "contact": ("/en/contact/", "/de/kontakt/"),
+    "home": ("/", "/de/", "/da/"),
+    "hardware": ("/en/hardware/", "/de/hardware/", "/da/hardware/"),
+    "catalogue": ("/en/hardware/catalogue/", "/de/hardware/katalog/", "/da/hardware/katalog/"),
+    "software": ("/en/software/", "/de/software/", "/da/software/"),
+    "company": ("/en/company/", "/de/unternehmen/", "/da/virksomheden/"),
+    "contact": ("/en/contact/", "/de/kontakt/", "/da/kontakt/"),
+    "imprint": ("/en/legal-notice/", "/impressum/", "/da/juridiske-oplysninger/"),
+    "privacy": ("/en/privacy/", "/datenschutz/", "/da/privatlivspolitik/"),
 }
-# The Shopify app agreements are versioned: a published version is never edited; a new version gets a new address.
-LEGAL = {"impressum": "/impressum/", "datenschutz": "/datenschutz/",
-         "shopify-app-terms-2026-11-08": "/legal/shopify-app-terms-2026-11-08/",
-         "shopify-app-dpa-2026-11-08": "/legal/shopify-app-dpa-2026-11-08/"}
 # Older or shorter addresses that must keep working: path -> target.
 REDIRECTS = {
     "/en/": "/",
-    "/ippc-ledger/": "/de/ippc-ledger/",
     "/kontakt/": "/de/kontakt/",
     "/contact/": "/en/contact/",
 }
-HOW_ANCHOR = {"en": "how-we-build", "de": "so-arbeiten-wir"}
+HOW_ANCHOR = {"en": "how-we-build", "de": "so-arbeiten-wir", "da": "saadan-arbejder-vi"}
+
+
+def pick(values, lang: str):
+    """The entry for a language from an (en, de, da) tuple."""
+    return values[list(LANGS).index(lang)]
 
 
 def path(key: str, lang: str) -> str:
-    return ROUTES[key][0 if lang == "en" else 1]
+    return pick(ROUTES[key], lang)
+
+
+def versions(key: str) -> dict[str, str]:
+    return {l: path(key, l) for l in LANGS}
 
 
 def b(html: str) -> str:
@@ -98,11 +103,6 @@ def e(text: str) -> str:
     return b(escape(text, quote=False))
 
 
-def img_size(src: str) -> tuple[int, int]:
-    data = (ROOT / src.lstrip("/")).read_bytes()
-    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")  # PNG IHDR
-
-
 # --------------------------------------------------------------------------------------------------------------------
 # Shared words
 # --------------------------------------------------------------------------------------------------------------------
@@ -110,52 +110,22 @@ def img_size(src: str) -> tuple[int, int]:
 UI = {
     "en": {
         "skip": "Skip to content", "home": "home", "primary": "Main", "menu": "Menu", "lang_label": "Language",
-        "nav": [("company", "Company"), ("products", "Products"), ("how", "How we build"), ("contact", "Contact")],
-        "cta": "See our products", "tagline": "Hard problems. Simple software.",
-        "f_company": "Company", "f_products": "Products", "f_legal": "Legal", "privacy": "Privacy",
-        "impressum_href": "/impressum/#legal-notice", "privacy_href": "/datenschutz/#privacy-policy",
+        "nav": [("hardware", "Hardware"), ("software", "Software"), ("company", "Company"), ("contact", "Contact")],
+        "cta": "Request a quotation", "tagline": "Refurbished hardware. Practical software.",
+        "how": "How we build", "catalogue": "Catalogue", "services": "Software services",
+        "f_company": "Company", "f_hardware": "Hardware", "f_software": "Software", "f_legal": "Legal", "privacy": "Privacy",
+        "imprint": "Legal notice",
         "rights": "All rights reserved.", "privacy_settings": "Privacy settings", "footer_label": "Footer",
-        "learn": "Learn more", "status": "Status", "problem": "The problem", "solution": "What it does",
     },
     "de": {
         "skip": "Zum Inhalt", "home": "Startseite", "primary": "Hauptnavigation", "menu": "Menü", "lang_label": "Sprache",
-        "nav": [("company", "Unternehmen"), ("products", "Produkte"), ("how", "So arbeiten wir"), ("contact", "Kontakt")],
-        "cta": "Unsere Produkte", "tagline": "Schwierige Probleme. Einfache Software.",
-        "f_company": "Unternehmen", "f_products": "Produkte", "f_legal": "Rechtliches", "privacy": "Datenschutz",
-        "impressum_href": "/impressum/", "privacy_href": "/datenschutz/",
+        "nav": [("hardware", "Hardware"), ("software", "Software"), ("company", "Unternehmen"), ("contact", "Kontakt")],
+        "cta": "Angebot anfordern", "tagline": "Generalüberholte Hardware. Praktische Software.",
+        "how": "So arbeiten wir", "catalogue": "Katalog", "services": "Software-Leistungen",
+        "f_company": "Unternehmen", "f_hardware": "Hardware", "f_software": "Software", "f_legal": "Rechtliches", "privacy": "Datenschutz",
+        "imprint": "Impressum",
         "rights": "Alle Rechte vorbehalten.", "privacy_settings": "Datenschutz-Einstellungen", "footer_label": "Fußbereich",
-        "learn": "Mehr erfahren", "status": "Stand", "problem": "Das Problem", "solution": "Was es tut",
     },
-}
-
-# One line per product, used on the homepage, the products page and in the footer. Status only where verified:
-# IPPC Ledger runs as a pilot (app.logicalknight.com, pilot request form); Data Workbench is in Free Early Access
-# (workbench.logicalknight.com/early-access).
-PRODUCTS = {
-    "en": [
-        {"key": "ippc", "name": "IPPC Ledger", "status": "Pilot phase",
-         "for": "For wood-packaging and bow-making businesses",
-         "problem": "Delivery notes, supplier authorisations and treatment records sit in binders, inboxes and spreadsheets, so gaps show up late.",
-         "solution": "IPPC Ledger keeps timber deliveries and their ISPM 15 evidence together, shows what is missing and why, and exports the records for a job or a period. It runs as two modules in one application: ISPM 15 wood-packaging evidence and bow-making provenance.",
-         "shot": ("app-dashboard.png", "IPPC Ledger dashboard with counts of deliveries, open jobs and incomplete records")},
-        {"key": "dw", "name": "Data Workbench", "status": "Free Early Access",
-         "for": "For teams that work with CSV and Excel files",
-         "problem": "Business data arrives as messy CSV and Excel files, and after fixing it by hand nobody can say exactly what changed.",
-         "solution": "Data Workbench checks and prepares those files, shows every change before and after, and only moves on with data a person has approved.",
-         "shot": None},
-    ],
-    "de": [
-        {"key": "ippc", "name": "IPPC Ledger", "status": "Pilotphase",
-         "for": "Für Holzverpackungs- und Bogenbaubetriebe",
-         "problem": "Lieferscheine, Ermächtigungen und Behandlungsangaben liegen in Ordnern, Postfächern und Tabellen. Lücken fallen deshalb spät auf.",
-         "solution": "IPPC Ledger hält Wareneingänge und ihre ISPM-15-Nachweise zusammen, zeigt, was fehlt und warum, und exportiert die Dokumentation für einen Auftrag oder Zeitraum. Sie läuft als zwei Module in einer Anwendung: ISPM-15-Holzverpackungsnachweise und Bogenbau-Herkunft.",
-         "shot": ("app-dashboard.png", "Startseite von IPPC Ledger mit Kennzahlen zu Wareneingängen, offenen Aufträgen und unvollständigen Datensätzen")},
-        {"key": "dw", "name": "Data Workbench", "status": "Kostenloser Vorabzugang",
-         "for": "Für Teams, die mit CSV- und Excel-Dateien arbeiten",
-         "problem": "Geschäftsdaten kommen als unordentliche CSV- und Excel-Dateien. Nach dem Bereinigen von Hand weiß niemand mehr genau, was sich geändert hat.",
-         "solution": "Data Workbench prüft und bereitet diese Dateien auf, zeigt jede Änderung vorher und nachher und arbeitet nur mit Daten weiter, die eine Person freigegeben hat.",
-         "shot": None},
-    ],
 }
 
 
@@ -164,7 +134,7 @@ PRODUCTS = {
 # --------------------------------------------------------------------------------------------------------------------
 
 def head(lang: str, title: str, desc: str, canonical: str, alternates: dict[str, str] | None, body_class: str,
-         robots: str | None = None) -> str:
+         robots: str | None = None, extra: str = "") -> str:
     alt = ""
     if alternates:
         alt = "".join(f'\n  <link rel="alternate" hreflang="{l}" href="{SITE}{p}">' for l, p in alternates.items())
@@ -186,13 +156,13 @@ def head(lang: str, title: str, desc: str, canonical: str, alternates: dict[str,
   <meta property="og:description" content="{escape(desc)}">
   <meta property="og:url" content="{SITE}{canonical}">
   <meta property="og:image" content="{SITE}{CREST}">
-  <meta property="og:locale" content="{'de_DE' if lang == 'de' else 'en_GB'}">
+  <meta property="og:locale" content="{LOCALES[lang]}">
   <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/png" href="{CREST}">
   <link rel="apple-touch-icon" href="{CREST}">
   <link rel="stylesheet" href="/assets/css/tokens.css">
   <link rel="stylesheet" href="/assets/css/site.css">
-  <script>document.documentElement.classList.add("js")</script>{analytics_tags()}
+  <script>document.documentElement.classList.add("js")</script>{extra}{analytics_tags()}
 </head>
 <body class="{body_class}">
 <!--email_off-->
@@ -200,13 +170,13 @@ def head(lang: str, title: str, desc: str, canonical: str, alternates: dict[str,
 '''
 
 
-def lang_switch(lang: str, en_href: str, de_href: str) -> str:
-    def item(code: str, href: str, name: str) -> str:
+def lang_switch(lang: str, hrefs: dict[str, str]) -> str:
+    def item(code: str, name: str) -> str:
         if code == lang:
             return f'<span class="lang__item" aria-current="true" lang="{code}" title="{name}">{code.upper()}</span>'
-        return f'<a class="lang__item" href="{href}" hreflang="{code}" lang="{code}" aria-label="{name}">{code.upper()}</a>'
+        return f'<a class="lang__item" href="{hrefs[code]}" hreflang="{code}" lang="{code}" aria-label="{name}">{code.upper()}</a>'
     return (f'<div class="lang" role="group" aria-label="{UI[lang]["lang_label"]}">'
-            f'{item("en", en_href, "English")}{item("de", de_href, "Deutsch")}</div>')
+            + "".join(item(code, name) for code, name in LANGS.items()) + "</div>")
 
 
 def brand(lang: str) -> str:
@@ -220,20 +190,20 @@ def nav_href(key: str, lang: str) -> str:
     return path(key, lang)
 
 
-def header(lang: str, current: str | None, en_href: str, de_href: str, cta: tuple[str, str] | None = None) -> str:
+def header(lang: str, current: str | None, hrefs: dict[str, str], cta: tuple[str, str] | None = None) -> str:
     u = UI[lang]
     links = []
     for key, label in u["nav"]:
         cur = ' aria-current="page"' if key == current else ""
         links.append(f'<li><a href="{nav_href(key, lang)}"{cur}>{label}</a></li>')
-    cta_label, cta_href = cta or (u["cta"], path("products", lang))
+    cta_label, cta_href = cta or (u["cta"], path("catalogue", lang) + "#quote")
     return f'''  <header class="site-header">
     <div class="container site-header__inner">
       {brand(lang)}
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle__bars" aria-hidden="true"></span><span class="nav-toggle__label">{u["menu"]}</span></button>
       <nav class="site-nav" id="site-nav" aria-label="{u["primary"]}">
         <ul class="site-nav__links">{"".join(links)}</ul>
-        {lang_switch(lang, en_href, de_href)}
+        {lang_switch(lang, hrefs)}
         <a class="btn btn--primary btn--sm site-nav__cta" href="{cta_href}">{b(cta_label)}</a>
       </nav>
     </div>
@@ -241,12 +211,14 @@ def header(lang: str, current: str | None, en_href: str, de_href: str, cta: tupl
 '''
 
 
-def footer(lang: str, en_href: str, de_href: str) -> str:
+def footer(lang: str, hrefs: dict[str, str]) -> str:
     u = UI[lang]
-    company = [(path("company", lang), u["nav"][0][1]), (path("products", lang), u["nav"][1][1]),
-               (nav_href("how", lang), u["nav"][2][1]), (path("contact", lang), u["nav"][3][1])]
-    products = [(path("ippc", lang), "IPPC Ledger"), (path("dw", lang), "Data Workbench")]
-    legal = [(u["impressum_href"], "Impressum"), (u["privacy_href"], u["privacy"])]
+    nav = dict(u["nav"])
+    company = [(path("company", lang), nav["company"]), (nav_href("how", lang), u["how"]), (path("contact", lang), nav["contact"])]
+    hardware = ([(path("hardware", lang), nav["hardware"])] + ([(path("catalogue", lang), u["catalogue"])] if LISTINGS else [])
+                + [(path("catalogue", lang) + "#quote", u["cta"])])
+    software = [(path("software", lang), u["services"])]
+    legal = [(path("imprint", lang), u["imprint"]), (path("privacy", lang), u["privacy"])]
 
     def group(title: str, items: list[tuple[str, str]]) -> str:
         return f'<div><h2>{title}</h2><ul>' + "".join(f'<li><a href="{h}">{b(t)}</a></li>' for h, t in items) + "</ul></div>"
@@ -258,16 +230,18 @@ def footer(lang: str, en_href: str, de_href: str) -> str:
           {brand(lang)}
           <p>{u["tagline"]}</p>
           <p><a href="mailto:{HELLO}">{HELLO}</a></p>
+          <p class="site-footer__cvr">{b("Logical Knight")}, {identity.COUNTRY[lang]}<br><strong>{identity.LABELS[lang]["footer"]} {identity.CVR}</strong><br>{identity.cvr_link(lang)}</p>
         </div>
         <nav class="site-footer__nav" aria-label="{u["footer_label"]}">
           {group(u["f_company"], company)}
-          {group(u["f_products"], products)}
+          {group(u["f_hardware"], hardware)}
+          {group(u["f_software"], software)}
           {group(u["f_legal"], legal)}
         </nav>
       </div>
       <div class="site-footer__bottom">
         <p>© <span data-year>2026</span> {b("Logical Knight")}. {u["rights"]} <button type="button" class="linkish js-only" data-privacy-settings>{u["privacy_settings"]}</button></p>
-        {lang_switch(lang, en_href, de_href)}
+        {lang_switch(lang, hrefs)}
       </div>
     </div>
   </footer>
@@ -284,6 +258,7 @@ def footer(lang: str, en_href: str, de_href: str) -> str:
 SEAL_TEXT = {
     "en": "WE BUILD WITH CARE \u2022 SIMPLE SOFTWARE \u2022 REAL PROBLEMS \u2022 CLEAR SYSTEMS \u2022",
     "de": "MIT SORGFALT GEBAUT \u2022 EINFACHE SOFTWARE \u2022 ECHTE PROBLEME \u2022 KLARE SYSTEME \u2022",
+    "da": da.SEAL_TEXT,
 }
 # Classical Latin, used decoratively: care, clarity, work, trust.
 SEAL_MICRO = "CURA \u2022 CLARITAS \u2022 OPUS \u2022 FIDES \u2022 CURA \u2022 CLARITAS \u2022 OPUS \u2022 FIDES \u2022"
@@ -339,11 +314,16 @@ def seal(lang: str) -> str:
 
 
 def page(lang: str, key: str, title: str, desc: str, main: str, current: str | None, cta=None) -> str:
-    en_href, de_href = ROUTES[key]
-    body_class = "page-home" if key == "home" else "page-inner"
-    return (head(lang, title, desc, path(key, lang), {"en": en_href, "de": de_href}, body_class)
-            + header(lang, current, en_href, de_href, cta) + seal(lang)
-            + main + footer(lang, en_href, de_href))
+    hrefs = versions(key)
+    body_class = {"home": "page-home", "imprint": "page-inner page-legal", "privacy": "page-inner page-legal"}.get(key, "page-inner")
+    extra = ""
+    if key == "home" and lang == "en":      # "/": a visitor whose browser prefers Danish gets the Danish homepage
+        extra += f'\n  <script src="/assets/js/language.js" data-da="{path("home", "da")}"></script>'
+    if key in ("home", "company", "contact", "imprint"):
+        extra += identity.structured_data(lang, SITE, CREST, HELLO, SUPPORT)
+    return (head(lang, title, desc, path(key, lang), hrefs, body_class, extra=extra)
+            + header(lang, current, hrefs, cta) + seal(lang)
+            + main + footer(lang, hrefs))
 
 
 def page_head(eyebrow: str, h1: str, lede: str, extra: str = "") -> str:
@@ -357,96 +337,16 @@ def page_head(eyebrow: str, h1: str, lede: str, extra: str = "") -> str:
 '''
 
 
-def figure(src: str, alt: str, caption: str, cls: str = "shot", lazy: bool = True) -> str:
-    w, h = img_size(src)
-    loading = ' loading="lazy"' if lazy else ""
-    return (f'<figure class="{cls}"><a href="{src}"><img src="{src}" width="{w}" height="{h}"{loading} '
-            f'alt="{escape(alt)}"></a><figcaption>{caption}</figcaption></figure>')
-
-
-def status_pill(text: str) -> str:
-    return f'<span class="pill">{b(escape(text))}</span>'
-
-
-# --------------------------------------------------------------------------------------------------------------------
-# Data Workbench illustration (not a screenshot: example values, labelled as such)
-# --------------------------------------------------------------------------------------------------------------------
-
-DW_ILLUSTRATION = {
-    "en": {"title": "Review changes", "cols": ("Field", "Original", "Prepared", "Status"),
-           "rows": [("sku", "00123", "00123", "Kept as text", "ok"), ("price", "12,50", "12.50", "Decimal comma", "ok"),
-                    ("title", "␣Oak box␣", "Oak box", "Spaces trimmed", "ok"), ("price", "twelve", "—", "Needs your decision", "ask")],
-           "caption": "Illustration of the review step with example values. Not a screenshot, not customer data."},
-    "de": {"title": "Änderungen prüfen", "cols": ("Feld", "Original", "Vorbereitet", "Status"),
-           "rows": [("sku", "00123", "00123", "Als Text behalten", "ok"), ("price", "12,50", "12.50", "Dezimalkomma", "ok"),
-                    ("title", "␣Oak box␣", "Oak box", "Leerzeichen entfernt", "ok"), ("price", "twelve", "—", "Ihre Entscheidung nötig", "ask")],
-           "caption": "Darstellung des Prüfschritts mit Beispielwerten. Kein Bildschirmfoto, keine Kundendaten."},
-}
-
-
-def dw_illustration(lang: str) -> str:
-    d = DW_ILLUSTRATION[lang]
-    head_row = "".join(f"<th scope=\"col\">{c}</th>" for c in d["cols"])
-    rows = "".join(
-        f'<tr><td><code>{f}</code></td><td><code>{escape(o)}</code></td><td><code>{escape(p)}</code></td>'
-        f'<td><span class="tag tag--{k}">{"!" if k == "ask" else "✓"} {s}</span></td></tr>'
-        for f, o, p, s, k in d["rows"])
-    return f'''<figure class="illus">
-          <div class="illus__frame">
-            <p class="illus__title">{d["title"]}</p>
-            <table class="illus__table"><thead><tr>{head_row}</tr></thead><tbody>{rows}</tbody></table>
-          </div>
-          <figcaption>{d["caption"]}</figcaption>
-        </figure>'''
-
-
-def product_visual(p: dict, lang: str) -> str:
-    if p["shot"]:
-        name, alt = p["shot"]
-        cap = "Real screen, invented data." if lang == "en" else "Echter Bildschirm, erfundene Daten."
-        return figure(f"/assets/img/ippc/{lang}/{name}", alt, cap)
-    return dw_illustration(lang)
-
-
 # --------------------------------------------------------------------------------------------------------------------
 # Homepage
 # --------------------------------------------------------------------------------------------------------------------
 
 HOME = {
     "en": {
-        "title": "Logical Knight: hard problems, simple software",
-        "desc": "Logical Knight is a small software company building practical tools for small and growing businesses, including IPPC Ledger and Data Workbench.",
-        "h1": "Hard problems.<br>Simple software.",
-        "lede": "Logical Knight builds practical software for small and growing businesses. We take slow, messy work and turn it into tools that are easier to understand, easier to use, and easier to trust.",
-        "cta1": "See our products", "cta2": "Tell us your problem",
-        "real_h": "We build for real work.",
-        "real": ["Businesses deal with problems that big software does not always solve well. They are too specific for a large product, but too important to ignore.",
-                 "That is where we come in. We build focused tools that solve one problem properly."],
-        "real_examples_label": "The kind of work we mean",
-        "real_examples": ["Records that have to be right, and easy to show when someone asks.",
-                          "Information spread across binders, inboxes and spreadsheets.",
-                          "Files that need checking before anyone can trust them."],
-        "build_h": "What we are building.",
-        "build_lede": "Two products so far. Each one started with a single, real problem.",
-        "more_h": "More to come.",
-        "more": "We keep looking for real problems worth solving. When we find one, we build for it.",
-        "how_h": "How we build.",
-        "how_lede": "Products start small, go to real users early, and get better from what we learn.",
         "steps": [("Listen", "We start with the people who have the problem, and how the work is done today."),
                   ("Build", "We build the smallest version that really helps. Nothing extra."),
                   ("Test", "Real users try it with real work. That is where we learn the most."),
                   ("Improve", "We fix what is confusing, keep what works, and grow from there.")],
-        "users_h": "Built with real users.",
-        "users": ["Some products start with free early access. It gives businesses a chance to use the software while we learn what works, what is confusing and what actually helps.",
-                  "Free early access is for a limited time. It is not a promise that a product will always be free."],
-        "users_now": "Right now: <a href=\"{dw}\">Data Workbench</a> is in Free Early Access, and <a href=\"{ippc}\">IPPC Ledger</a> runs as a pilot.",
-        "problem_h": "Have a problem that software should solve?",
-        "problem_lines": ["Maybe your team still does something by hand.", "Maybe one job needs five spreadsheets.",
-                          "Maybe important information keeps getting lost."],
-        "problem_ask": "Tell us about it.",
-        "problem_text": "We may already be working on something similar. Sometimes the best product ideas start with one real problem. We cannot build everything, but we will tell you honestly whether we can help.",
-        "problem_also": "Specialists, consultants and possible partners are welcome to write too.",
-        "problem_cta": "Tell us what is not working",
         "company_h": "Small company. Big care.",
         "company": ["Logical Knight is a small, focused software company. We work as a compact team, keep decisions close to the work and move quickly from a useful idea to a working version.",
                     "Moving quickly does not mean rushing. We test what we build and pay attention to the details.",
@@ -454,39 +354,10 @@ HOME = {
         "company_cta": "More about the company",
     },
     "de": {
-        "title": "Logical Knight: schwierige Probleme, einfache Software",
-        "desc": "Logical Knight ist ein kleines Softwareunternehmen und entwickelt praktische Werkzeuge für kleine und wachsende Unternehmen, darunter IPPC Ledger und Data Workbench.",
-        "h1": "Schwierige Probleme.<br>Einfache Software.",
-        "lede": "Logical Knight entwickelt praktische Software für kleine und wachsende Unternehmen. Aus langsamer, mühsamer Arbeit machen wir Werkzeuge, die verständlich sind, sich einfach bedienen lassen und denen man vertrauen kann.",
-        "cta1": "Unsere Produkte ansehen", "cta2": "Problem schildern",
-        "real_h": "Wir bauen Software für echte Arbeit.",
-        "real": ["Viele Unternehmen haben Probleme, die große Software nicht gut löst. Für ein großes Produkt sind sie zu speziell, aber zu wichtig, um sie liegen zu lassen.",
-                 "Genau hier setzen wir an. Wir bauen gezielte Werkzeuge, die ein Problem richtig lösen."],
-        "real_examples_label": "Welche Arbeit wir meinen",
-        "real_examples": ["Nachweise, die stimmen müssen und sich auf Nachfrage schnell zeigen lassen.",
-                          "Informationen, verteilt auf Ordner, Postfächer und Tabellen.",
-                          "Dateien, die man erst prüfen muss, bevor man ihnen trauen kann."],
-        "build_h": "Was wir bauen.",
-        "build_lede": "Bisher zwei Produkte. Jedes hat mit einem einzigen, echten Problem angefangen.",
-        "more_h": "Weitere folgen.",
-        "more": "Wir suchen weiter nach echten Problemen, die sich zu lösen lohnen. Wenn wir eins finden, bauen wir dafür.",
-        "how_h": "So arbeiten wir.",
-        "how_lede": "Produkte fangen klein an, kommen früh zu echten Nutzern und werden mit dem besser, was wir dabei lernen.",
         "steps": [("Zuhören", "Wir beginnen bei den Menschen, die das Problem haben, und bei der Arbeit, wie sie heute läuft."),
                   ("Bauen", "Wir bauen die kleinste Version, die wirklich hilft. Nichts darüber hinaus."),
                   ("Testen", "Echte Nutzer probieren es mit echter Arbeit aus. Dabei lernen wir am meisten."),
                   ("Verbessern", "Wir beheben, was unklar ist, behalten, was funktioniert, und bauen darauf auf.")],
-        "users_h": "Mit echten Nutzern gebaut.",
-        "users": ["Manche Produkte starten mit einem kostenlosen Vorabzugang. So können Unternehmen die Software schon nutzen, während wir lernen, was funktioniert, was unklar ist und was wirklich hilft.",
-                  "Der kostenlose Vorabzugang ist zeitlich begrenzt. Er ist kein Versprechen, dass ein Produkt immer kostenlos bleibt."],
-        "users_now": "Derzeit: <a href=\"{dw}\">Data Workbench</a> ist im kostenlosen Vorabzugang, <a href=\"{ippc}\">IPPC Ledger</a> läuft als Pilot.",
-        "problem_h": "Haben Sie ein Problem, das Software lösen sollte?",
-        "problem_lines": ["Vielleicht erledigt Ihr Team etwas noch von Hand.", "Vielleicht braucht eine Aufgabe fünf Tabellen.",
-                          "Vielleicht gehen wichtige Informationen immer wieder verloren."],
-        "problem_ask": "Erzählen Sie uns davon.",
-        "problem_text": "Vielleicht arbeiten wir schon an etwas Ähnlichem. Manchmal beginnen die besten Produktideen mit einem echten Problem. Wir können nicht alles bauen, aber wir sagen Ihnen ehrlich, ob wir helfen können.",
-        "problem_also": "Auch Fachleute, Beraterinnen und Berater und mögliche Partner sind willkommen.",
-        "problem_cta": "Schildern Sie, was nicht funktioniert",
         "company_h": "Kleines Unternehmen. Große Sorgfalt.",
         "company": ["Logical Knight ist ein kleines, fokussiertes Softwareunternehmen. Wir arbeiten als kompaktes Team, halten Entscheidungen nah an der Arbeit und machen aus einer guten Idee schnell eine funktionierende Version.",
                     "Schnell zu arbeiten heißt für uns nicht, nachlässig zu arbeiten. Wir testen, was wir bauen, und achten auf die Details.",
@@ -496,25 +367,6 @@ HOME = {
 }
 
 
-def product_rows(lang: str, heading_level: str = "h3") -> str:
-    u = UI[lang]
-    rows = []
-    for p in PRODUCTS[lang]:
-        rows.append(f'''        <article class="product" data-reveal>
-          <div class="product__text">
-            <p class="product__meta">{status_pill(p["status"])}<span>{e(p["for"])}</span></p>
-            <{heading_level} class="product__name"><a href="{path(p["key"], lang)}">{e(p["name"])}</a></{heading_level}>
-            <dl class="product__facts">
-              <div><dt>{u["problem"]}</dt><dd>{e(p["problem"])}</dd></div>
-              <div><dt>{u["solution"]}</dt><dd>{e(p["solution"])}</dd></div>
-            </dl>
-            <p><a class="link-arrow" href="{path(p["key"], lang)}">{u["learn"]}<span class="sr-only">: {e(p["name"])}</span></a></p>
-          </div>
-          <div class="product__visual">{product_visual(p, lang)}</div>
-        </article>''')
-    return "\n".join(rows)
-
-
 def steps_list(steps: list[tuple[str, str]], cls: str = "steps") -> str:
     return f'<ol class="{cls}">' + "".join(
         f'<li><span class="steps__n" aria-hidden="true">{i + 1:02d}</span><h3>{e(h)}</h3><p>{e(p)}</p></li>'
@@ -522,9 +374,21 @@ def steps_list(steps: list[tuple[str, str]], cls: str = "steps") -> str:
 
 
 def home(lang: str) -> str:
-    c = HOME[lang]
+    """The division chooser: Hardware and Software."""
+    c, h = HOME2[lang], HOME[lang]
     paras = lambda items: "".join(f"<p>{b(x)}</p>" for x in items)  # noqa: E731
-    users_now = c["users_now"].format(dw=path("dw", lang), ippc=path("ippc", lang))
+
+    def division(key: str, title: str, text: str, primary: tuple[str, str], secondary: tuple[str, str], items: list[str]) -> str:
+        return f'''        <article class="division division--{key}" data-reveal>
+          <h3 class="division__title"><a href="{path(key, lang)}">{title}</a></h3>
+          <p class="division__text">{e(text)}</p>
+          <ul class="division__tags">{"".join(f"<li>{e(x)}</li>" for x in items)}</ul>
+          <p class="btn-row"><a class="btn btn--primary" href="{primary[1]}">{primary[0]}</a> <a class="btn btn--secondary" href="{secondary[1]}">{secondary[0]}</a></p>
+        </article>'''
+    hw = division("hardware", c["hw_h"], c["hw"], (c["hw_cta1"], path("catalogue", lang)) if LISTINGS else (UI[lang]["cta"], path("catalogue", lang)), (c["hw_cta2"], path("hardware", lang)),
+                  [pick(CATEGORIES[k], lang) for k in CATEGORIES])
+    sw = division("software", c["sw_h"], c["sw"], (c["sw_cta1"], path("software", lang)), (c["sw_cta2"], path("contact", lang)),
+                  [t for t, _ in SOFTWARE[lang]["services"]])
     main = f'''  <main id="main">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero__bg" aria-hidden="true"></div>
@@ -533,77 +397,228 @@ def home(lang: str) -> str:
         <h1 id="hero-title">{c["h1"]}</h1>
         <p class="lede">{b(c["lede"])}</p>
         <p class="btn-row btn-row--center">
-          <a class="btn btn--primary" href="{path("products", lang)}">{c["cta1"]}</a>
-          <a class="btn btn--secondary" href="{path("contact", lang)}">{c["cta2"]}</a>
+          <a class="btn btn--primary" href="{path("hardware", lang)}">{c["hw_h"]}</a>
+          <a class="btn btn--primary" href="{path("software", lang)}">{c["sw_h"]}</a>
         </p>
       </div>
     </section>
 
-    <section class="section" aria-labelledby="real-title">
-      <div class="container split">
-        <h2 id="real-title" class="h-xl" data-reveal>{c["real_h"]}</h2>
-        <div class="split__body" data-reveal>
-          <div class="prose prose--lg">{paras(c["real"])}</div>
-          <p class="mini-label">{c["real_examples_label"]}</p>
-          <ul class="ticks">{"".join(f"<li>{e(x)}</li>" for x in c["real_examples"])}</ul>
+    <section class="section" aria-labelledby="divisions-title">
+      <div class="container">
+        <div class="section-intro" data-reveal><h2 id="divisions-title" class="h-xl">{c["divisions_h"]}</h2></div>
+        <div class="divisions">
+{hw}
+{sw}
         </div>
       </div>
     </section>
 
-    <section class="section section--tint" aria-labelledby="build-title">
+    <section class="section section--tint" aria-labelledby="quote-title">
       <div class="container">
         <div class="section-intro" data-reveal>
-          <h2 id="build-title" class="h-xl">{c["build_h"]}</h2>
-          <p class="lede">{c["build_lede"]}</p>
+          <h2 id="quote-title" class="h-xl">{c["quote_h"]}</h2>
+          <p class="lede">{c["quote_lede"]}</p>
         </div>
-        <div class="products">
-{product_rows(lang)}
-        </div>
-        <div class="more" data-reveal>
-          <h3>{c["more_h"]}</h3>
-          <p>{c["more"]}</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="how-title">
-      <div class="container">
-        <div class="section-intro" data-reveal>
-          <h2 id="how-title" class="h-xl">{c["how_h"]}</h2>
-          <p class="lede">{c["how_lede"]}</p>
-        </div>
-        <div data-reveal>{steps_list(c["steps"])}</div>
-      </div>
-    </section>
-
-    <section class="section section--soft" aria-labelledby="users-title">
-      <div class="container split">
-        <h2 id="users-title" class="h-xl" data-reveal>{c["users_h"]}</h2>
-        <div class="split__body prose prose--lg" data-reveal>{paras(c["users"])}<p class="note">{b(users_now)}</p></div>
-      </div>
-    </section>
-
-    <section class="section ask" aria-labelledby="ask-title">
-      <div class="container ask__inner" data-reveal>
-        <h2 id="ask-title" class="h-xl">{c["problem_h"]}</h2>
-        <ul class="ask__lines">{"".join(f"<li>{x}</li>" for x in c["problem_lines"])}</ul>
-        <p class="ask__say">{c["problem_ask"]}</p>
-        <p class="ask__text">{c["problem_text"]}</p>
-        <p class="ask__also">{c["problem_also"]}</p>
-        <p class="btn-row btn-row--center"><a class="btn btn--primary" href="{path("contact", lang)}">{c["problem_cta"]}</a></p>
+        <div data-reveal>{steps_list(quote_steps(lang))}</div>
       </div>
     </section>
 
     <section class="section company-band" aria-labelledby="company-title">
       <div class="container company-band__inner" data-reveal>
-        <h2 id="company-title" class="h-xl">{c["company_h"]}</h2>
-        <div class="prose prose--lg">{paras(c["company"])}</div>
-        <p><a class="link-arrow" href="{path("company", lang)}">{c["company_cta"]}</a></p>
+        <h2 id="company-title" class="h-xl">{h["company_h"]}</h2>
+        <div class="prose prose--lg">{paras(h["company"][1:])}</div>
+        <p><a class="link-arrow" href="{path("company", lang)}">{h["company_cta"]}</a></p>
       </div>
     </section>
   </main>
 '''
     return page(lang, "home", c["title"], c["desc"], main, None)
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Hardware division
+# --------------------------------------------------------------------------------------------------------------------
+
+def grade_list(lang: str) -> str:
+    note = f'<p class="note note--provisional" role="note">{GRADES_NOTE[lang]}</p>' if GRADES_PROVISIONAL else ""
+    return '<dl class="grades">' + "".join(
+        f'<div><dt><span class="grade grade--{g}">{g}</span> {label[lang]}</dt><dd>{text[lang]}</dd></div>'
+        for g, (label, text) in GRADES.items()) + "</dl>" + note
+
+
+def quote_steps(lang: str) -> list[tuple[str, str]]:
+    how = HARDWARE[lang]["how"]
+    return how if LISTINGS else [(how[0][0], HARDWARE[lang]["how0_nolist"])] + how[1:]
+
+
+def hardware(lang: str) -> str:
+    c = HARDWARE[lang]
+    cat = path("catalogue", lang)
+    cats = '<ul class="cats">' + "".join(
+        f'<li><a href="{cat}?category={k}">{pick(names, lang)}</a></li>' for k, names in CATEGORIES.items()) + "</ul>"
+    extra = (f'\n        <p class="btn-row"><a class="btn btn--primary" href="{cat}">{c["cta1"]}</a>'
+             f' <a class="btn btn--secondary" href="{cat}#quote">{c["cta2"]}</a></p>') if LISTINGS else (
+             f'\n        <p class="btn-row"><a class="btn btn--primary" href="{cat}">{c["cta2"]}</a></p>')
+    main = f'''  <main id="main">
+{page_head(c["eyebrow"], c["h1"], c["lede"], extra)}
+    <section class="section section--flush" aria-labelledby="cats-title">
+      <div class="container split">
+        <h2 id="cats-title" class="h-lg">{c["cats_h"]}</h2>
+        <div class="split__body">{cats}</div>
+      </div>
+    </section>
+
+    <section class="section" id="grades" aria-labelledby="grades-title">
+      <div class="container split">
+        <div><h2 id="grades-title" class="h-lg">{c["grades_h"]}</h2><p class="lede">{c["grades_lede"]}</p></div>
+        <div class="split__body">{grade_list(lang)}</div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="how-title">
+      <div class="container">
+        <div class="section-intro"><h2 id="how-title" class="h-lg">{c["how_h"]}</h2></div>
+        {steps_list(quote_steps(lang))}
+        <p class="note">{c["note"]}</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="who-title">
+      <div class="container split">
+        <h2 id="who-title" class="h-lg">{c["who_h"]}</h2>
+        <ul class="split__body ticks ticks--lg">{"".join(f"<li>{x}</li>" for x in c["who"])}</ul>
+      </div>
+    </section>
+
+{closing(c["closing_h"], c["closing"], (c["cta2"], cat + "#quote"), (c["cta1"], cat) if LISTINGS else None)}
+  </main>
+'''
+    return page(lang, "hardware", c["title"], c["desc"], main, "hardware")
+
+
+def listing_card(item: dict, lang: str) -> str:
+    """One catalogue entry: model facts only. No price, stock, grade availability, warranty or delivery promise."""
+    c = CATALOGUE[lang]
+    cat_name = pick(CATEGORIES[item["category"]], lang)
+    specs = item["specs"].get(lang) or item["specs"]["en"]
+    demo = f' <span class="tag tag--demo">{c["demo_tag"]}</span>' if item.get("demo") else ""
+    num = (lambda v: re.sub(r"(\d)\.(\d)", r"\1,\2", v)) if lang != "en" else (lambda v: v)  # noqa: E731
+    label = lambda row: da.TECH_LABELS.get(row[0], row[0]) if lang == "da" else row[0 if lang == "en" else 1]  # noqa: E731
+    tech = [(label(row), num(row[-1])) for row in item.get("tech", [])]
+    haystack = " ".join([item["code"], item["brand"], item["model"], specs, cat_name] + [v for _, v in tech]).lower()
+    facts = "".join(f"<div><dt>{escape(k)}</dt><dd>{escape(v)}</dd></div>" for k, v in tech)
+    return f'''          <li class="listing" data-code="{escape(item["code"])}" data-category="{item["category"]}" data-brand="{escape(item["brand"])}" data-search="{escape(haystack)}" data-name="{escape(item["brand"] + " " + item["model"])}">
+            <p class="listing__cat">{cat_name}{demo}</p>
+            <h3 class="listing__name">{escape(item["brand"])} {escape(item["model"])}</h3>
+            <p class="listing__specs">{escape(specs)}</p>
+            <dl class="listing__facts" aria-label="{c["tech"]}">
+              {facts}
+              <div><dt>{c["code"]}</dt><dd><code>{escape(item["code"])}</code></dd></div>
+            </dl>
+            <p><button class="btn btn--secondary btn--sm js-only" type="button" data-add data-added-label="{c["added"]}">{c["add"]}<span class="sr-only">: {escape(item["brand"])} {escape(item["model"])}</span></button></p>
+          </li>'''
+
+
+def catalogue(lang: str, listings: list[dict] | None = None) -> str:
+    c = CATALOGUE[lang]
+    items = LISTINGS if listings is None else listings
+    if not items:                        # no approved listings yet: categories and a free-text request
+        c = {**c, **c["nolist"]}
+    opt = lambda v, t: f'<option value="{escape(v)}">{escape(t)}</option>'  # noqa: E731
+    cat_opts = opt("", c["all"]) + "".join(opt(k, pick(n, lang)) for k, n in CATEGORIES.items())
+    brand_opts = opt("", c["all"]) + "".join(opt(x, x) for x in sorted({i["brand"] for i in items}))
+    demo_note = f'<p class="note note--demo" role="note">{c["demo"]}</p>' if any(i.get("demo") for i in items) else ""
+    req = f' <span class="field__opt">({c["optional"]})</span>'
+    data = (f'data-to="{HELLO}" data-subject="{escape(c["subject"])}" data-subject-from="{escape(c["subject_from"])}" '
+            f'data-count="{escape(c["count"])}" data-qty="{escape(c["qty"])}" data-grade="{escape(c["want_grade"])}" '
+            f'data-any-grade="{escape(c["any_grade"])}" data-remove="{escape(c["remove"])}" '
+            f'data-err-company="{escape(c["err_company"])}" data-err-items="{escape(c["err_items"])}" '
+            f'data-err-email="{escape(c["err_email"])}" data-err-send="{escape(c["err_send"])}" data-ok="{escape(c["ok"])}" '
+            f'data-sending="{escape(c["sending"])}" data-lang="{lang}" data-grades="{" ".join(GRADES)}" '
+            + " ".join(f'data-label-{k}="{escape(v)}"' for k, v in c["labels"].items()))
+    cats = "".join(f'<li><a href="?category={k}#quote" data-category-name="{escape(pick(n, lang))}">{pick(n, lang)}</a></li>' for k, n in CATEGORIES.items())
+    body = f'''        <h2 class="h-lg section-title">{c["cats_h"]}</h2>
+        <ul class="cats">{cats}</ul>''' if not items else f'''        <form class="filters js-only" role="search" aria-label="{c["search"]}">
+          <div class="field"><label for="q">{c["search"]}</label><input id="q" name="q" type="search" placeholder="{c["search_ph"]}" autocomplete="off"></div>
+          <div class="field"><label for="f-category">{c["category"]}</label><select id="f-category" name="category">{cat_opts}</select></div>
+          <div class="field"><label for="f-brand">{c["brand"]}</label><select id="f-brand" name="brand">{brand_opts}</select></div>
+          <p class="filters__meta"><span class="filters__count" role="status" aria-live="polite"></span> <button class="linkish" type="reset">{c["reset"]}</button></p>
+        </form>
+        <ul class="listings">
+{chr(10).join(listing_card(i, lang) for i in items)}
+        </ul>
+        <p class="listings__none" hidden>{c["none"]}</p>'''
+    chosen = f'<div class="quote__items" aria-live="polite"><p class="quote__empty">{c["quote_empty"]}</p><ul></ul></div>' if items else ""
+    main = f'''  <main id="main">
+{page_head(c["eyebrow"], c["h1"], c["lede"], demo_note)}
+    <section class="section section--flush" aria-label="{c["eyebrow"]}">
+      <div class="container catalogue" {data}>
+{body}
+      </div>
+    </section>
+
+    <section class="section" id="quote" aria-labelledby="quote-title">
+      <div class="container contact">
+        <div class="contact__form">
+          <h2 id="quote-title" class="h-md">{c["quote_h"]}</h2>
+          <p class="nojs-only">{c["nojs"]} <a href="mailto:{HELLO}">{HELLO}</a>.</p>
+          <form class="quote js-only" data-endpoint="{escape(ENQUIRY_ENDPOINT)}" novalidate>
+            {chosen}
+            <div class="field"><label for="r-company">{c["company"]}</label><input id="r-company" name="company" type="text" autocomplete="organization" maxlength="160" required></div>
+            <div class="field"><label for="r-name">{c["name"]}{req}</label><input id="r-name" name="name" type="text" autocomplete="name" maxlength="120"></div>
+            <div class="field"><label for="r-email">{c["email"]}{"" if ENQUIRY_ENDPOINT else req}</label><input id="r-email" name="email" type="email" autocomplete="email" maxlength="254"{" required" if ENQUIRY_ENDPOINT else ""}></div>
+            <div class="field"><label for="r-phone">{c["phone"]}{req}</label><input id="r-phone" name="phone" type="tel" autocomplete="tel" maxlength="40"></div>
+            <div class="field field--hp" aria-hidden="true"><label for="r-website">{c["hp"]}</label><input id="r-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+            <div class="field"><label for="r-country">{c["country"]}{req}</label><input id="r-country" name="country" type="text" autocomplete="country-name" maxlength="80"></div>
+            <div class="field"><label for="r-message">{c["message"]}{req if items else ""}</label><textarea id="r-message" name="message" rows="{4 if items else 6}" maxlength="1500"{"" if items else " required"} aria-describedby="r-message-hint"></textarea><p class="field__hint" id="r-message-hint">{c["message_hint"]}</p></div>
+            <p class="field__error" role="alert" hidden></p>
+            <p><button class="btn btn--primary" type="submit" data-umami-event="quote_compose_click">{c["submit_api"] if ENQUIRY_ENDPOINT else c["submit"]}</button></p>
+            <p class="field__hint">{c["how_api"] if ENQUIRY_ENDPOINT else c["how"]}</p>
+            <p class="compose__sent" role="status" hidden>{c["sent"]} <a href="mailto:{HELLO}">{HELLO}</a>.</p>
+          </form>
+        </div>
+        <div class="contact__side">
+          <h2 class="h-sm">{c["grades_h"]}</h2>
+          {grade_list(lang)}
+          <p class="fineprint">{HARDWARE[lang]["note"]}</p>
+        </div>
+      </div>
+    </section>
+    <script src="/assets/js/catalogue.js" defer></script>
+  </main>
+'''
+    return page(lang, "catalogue", c["title"], c["desc"], main, "hardware")
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Software division
+# --------------------------------------------------------------------------------------------------------------------
+
+def software(lang: str) -> str:
+    c = SOFTWARE[lang]
+    services = '<ul class="ruled">' + "".join(f"<li><h3>{e(h)}</h3><p>{e(p)}</p></li>" for h, p in c["services"]) + "</ul>"
+    extra = (f'\n        <p class="btn-row"><a class="btn btn--primary" href="{path("contact", lang)}">{c["cta1"]}</a>'
+             f' <a class="btn btn--secondary" href="#how">{c["cta2"]}</a></p>')
+    main = f'''  <main id="main">
+{page_head(c["eyebrow"], e(c["h1"]), b(c["lede"]), extra)}
+    <section class="section section--flush" aria-labelledby="services-title">
+      <div class="container">
+        <h2 id="services-title" class="h-lg section-title">{c["services_h"]}</h2>
+        {services}
+      </div>
+    </section>
+
+    <section class="section" id="how" aria-labelledby="how-title">
+      <div class="container">
+        <div class="section-intro"><h2 id="how-title" class="h-lg">{c["how_h"]}</h2><p class="lede">{c["how_lede"]}</p></div>
+        {steps_list(HOME[lang]["steps"])}
+      </div>
+    </section>
+
+{closing(c["closing_h"], c["closing"], (c["cta1"], path("contact", lang)))}
+  </main>
+'''
+    return page(lang, "software", c["title"], c["desc"], main, "software")
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -615,8 +630,8 @@ COMPANY = {
         "title": "Company · Logical Knight",
         "desc": "Who Logical Knight is, why the company exists and how it builds focused software for real business problems.",
         "eyebrow": "Company",
-        "h1": "A small software company for real work.",
-        "lede": "Logical Knight builds practical software for small and growing businesses. We look for real problems and build focused tools around them.",
+        "h1": "A small company for real work.",
+        "lede": "Logical Knight supplies refurbished business hardware and builds practical software for small and growing businesses. We look for real problems and solve them carefully.",
         "why_h": "Why we exist",
         "why": ["A lot of important work still runs on spreadsheets, e-mail and memory. Large software is often too broad, too expensive or too hard to change for one specific job. So people end up working around their tools instead of with them.",
                 "We think there is room for software that does one job well, explains itself, and is honest about what it does and does not do."],
@@ -624,29 +639,26 @@ COMPANY = {
         "care": ["Work that is done by hand, again and again.", "Information spread over files, inboxes and binders.",
                  "Records that must be right, and must be easy to show.", "Data that nobody fully trusts yet."],
         "team_h": "Small team. Short paths.",
-        "team": ["We work as a small, focused team. The people shaping a product stay close to the problem and to the work, so decisions can be made quickly and useful ideas can become working software without layers of delay.",
+        "team": ["We work as a small, focused team. The people working on a project stay close to the problem and to the work, so decisions are quick and requirements become working software without layers of delay.",
                  "We move quickly, but not carelessly. We keep the scope clear, test what we build and improve what matters."],
         "principles_h": "What good software should do",
         "principles": [("Useful before impressive", "A tool should save time or prevent mistakes from the first week. Features that only look good in a demo can wait."),
                        ("Clear over complicated", "Plain words, clear screens, no surprises. If something needs a manual to understand, we have more work to do."),
                        ("Human control where it matters", "Software can check, sort and point things out. Important decisions stay with people, and changes stay visible."),
-                       ("Build, test, learn", "Early versions go to real users. We listen, and the product grows from real use, not from guesses.")],
+                       ("Build, test, learn", "Early versions go to real users. We listen, and the solution grows from real use, not from guesses.")],
         "how_h": "How we build",
-        "how_lede": "Products start small, go to real users early, and get better from what we learn.",
-        "early_h": "Pilots and early access",
-        "early": "IPPC Ledger runs as a pilot. Data Workbench is in Free Early Access. Both mean the same thing for us: real businesses use the software with their own work, and we improve it from what they tell us. Early access is not a permanent free plan.",
+        "how_lede": "Projects start small, go to real users early, and get better from what we learn.",
         "details_h": "Company details",
-        "details": "Logical Knight is based in Hamburg, Germany. The full provider details are in the <a href=\"/impressum/#legal-notice\">legal notice</a>.",
         "cta_h": "Have a problem worth solving?",
         "cta_text": "Tell us what is not working. We read every message and reply by e-mail.",
-        "cta": "Tell us your problem", "cta2": "See our products",
+        "cta": "Describe your project", "cta2": "Request a hardware quotation",
     },
     "de": {
         "title": "Unternehmen · Logical Knight",
         "desc": "Wer Logical Knight ist, warum es das Unternehmen gibt und wie daraus gezielte Software für echte Probleme im Arbeitsalltag entsteht.",
         "eyebrow": "Unternehmen",
-        "h1": "Ein kleines Softwareunternehmen für echte Arbeit.",
-        "lede": "Logical Knight entwickelt praktische Software für kleine und wachsende Unternehmen. Wir suchen echte Probleme und bauen gezielte Werkzeuge dafür.",
+        "h1": "Ein kleines Unternehmen für echte Arbeit.",
+        "lede": "Logical Knight liefert generalüberholte Hardware für Unternehmen und entwickelt praktische Software für kleine und wachsende Unternehmen. Wir suchen echte Probleme und lösen sie mit Sorgfalt.",
         "why_h": "Warum es uns gibt",
         "why": ["Viel wichtige Arbeit läuft noch über Tabellen, E-Mails und das Gedächtnis einzelner Menschen. Große Software ist für eine bestimmte Aufgabe oft zu breit, zu teuer oder zu schwer anzupassen. Also arbeiten viele um ihre Werkzeuge herum statt mit ihnen.",
                 "Wir glauben: Es gibt Platz für Software, die eine Aufgabe gut erledigt, sich selbst erklärt und ehrlich sagt, was sie kann und was nicht."],
@@ -654,24 +666,27 @@ COMPANY = {
         "care": ["Arbeit, die immer wieder von Hand erledigt wird.", "Informationen, verteilt auf Dateien, Postfächer und Ordner.",
                  "Nachweise, die stimmen müssen und sich leicht vorzeigen lassen sollen.", "Daten, denen noch niemand ganz traut."],
         "team_h": "Kleines Team. Kurze Wege.",
-        "team": ["Wir arbeiten als kleines, fokussiertes Team. Die Menschen, die ein Produkt gestalten, bleiben nah am Problem und an der täglichen Arbeit. So können wir schnell entscheiden und aus guten Ideen ohne lange Wege funktionierende Software machen.",
+        "team": ["Wir arbeiten als kleines, fokussiertes Team. Die Menschen, die an einem Projekt arbeiten, bleiben nah am Problem und an der täglichen Arbeit. So können wir schnell entscheiden und aus guten Ideen ohne lange Wege funktionierende Software machen.",
                  "Wir arbeiten schnell, aber nicht nachlässig. Wir halten den Umfang klar, testen, was wir bauen, und verbessern, was wirklich zählt."],
         "principles_h": "Was gute Software leisten sollte",
         "principles": [("Nützlich vor beeindruckend", "Ein Werkzeug soll ab der ersten Woche Zeit sparen oder Fehler verhindern. Was nur in einer Vorführung gut aussieht, kann warten."),
                        ("Klar statt kompliziert", "Einfache Worte, klare Bildschirme, keine Überraschungen. Braucht etwas ein Handbuch, haben wir noch Arbeit vor uns."),
                        ("Der Mensch entscheidet, wo es darauf ankommt", "Software kann prüfen, sortieren und auf etwas hinweisen. Wichtige Entscheidungen bleiben bei Menschen, und Änderungen bleiben sichtbar."),
-                       ("Bauen, testen, lernen", "Frühe Versionen gehen an echte Nutzer. Wir hören zu, und das Produkt wächst aus echter Nutzung, nicht aus Vermutungen.")],
+                       ("Bauen, testen, lernen", "Frühe Versionen gehen an echte Nutzer. Wir hören zu, und die Lösung wächst aus echter Nutzung, nicht aus Vermutungen.")],
         "how_h": "So arbeiten wir",
-        "how_lede": "Produkte fangen klein an, kommen früh zu echten Nutzern und werden mit dem besser, was wir dabei lernen.",
-        "early_h": "Pilot und Vorabzugang",
-        "early": "IPPC Ledger läuft als Pilot. Data Workbench ist im kostenlosen Vorabzugang. Für uns heißt beides dasselbe: Echte Unternehmen nutzen die Software für ihre eigene Arbeit, und wir verbessern sie mit dem, was sie uns sagen. Der Vorabzugang ist kein dauerhaft kostenloses Angebot.",
+        "how_lede": "Projekte fangen klein an, kommen früh zu echten Nutzern und werden mit dem besser, was wir dabei lernen.",
         "details_h": "Angaben zum Unternehmen",
-        "details": "Logical Knight hat seinen Sitz in Hamburg. Alle Angaben zum Anbieter stehen im <a href=\"/impressum/\">Impressum</a>.",
         "cta_h": "Haben Sie ein Problem, das sich zu lösen lohnt?",
         "cta_text": "Schildern Sie uns, was nicht funktioniert. Wir lesen jede Nachricht und antworten per E-Mail.",
-        "cta": "Problem schildern", "cta2": "Unsere Produkte ansehen",
+        "cta": "Projekt beschreiben", "cta2": "Hardware-Angebot anfordern",
     },
 }
+
+
+def company_details(lang: str) -> str:
+    """The official details (company_identity.py) as a list, used on the company page and the legal notice."""
+    return '<dl class="contact__list company-details">' + "".join(
+        f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in identity.rows(lang, HELLO, SUPPORT)) + "</dl>"
 
 
 def company(lang: str) -> str:
@@ -715,21 +730,17 @@ def company(lang: str) -> str:
           <p class="lede">{c["how_lede"]}</p>
         </div>
         {steps_list(HOME[lang]["steps"])}
-        <div class="split split--note">
-          <h3>{c["early_h"]}</h3>
-          <p class="split__body">{b(c["early"])}</p>
-        </div>
       </div>
     </section>
 
-    <section class="section" aria-labelledby="details-title">
+    <section class="section" id="company-details" aria-labelledby="details-title">
       <div class="container split">
         <h2 id="details-title" class="h-lg">{c["details_h"]}</h2>
-        <p class="split__body prose prose--lg">{b(c["details"])}</p>
+        <div class="split__body">{company_details(lang)}</div>
       </div>
     </section>
 
-{closing(c["cta_h"], c["cta_text"], (c["cta"], path("contact", lang)), (c["cta2"], path("products", lang)))}
+{closing(c["cta_h"], c["cta_text"], (c["cta"], path("contact", lang)), (c["cta2"], path("catalogue", lang) + "#quote"))}
   </main>
 '''
     return page(lang, "company", c["title"], c["desc"], main, "company")
@@ -747,509 +758,72 @@ def closing(h: str, text: str, primary: tuple[str, str], secondary: tuple[str, s
 
 
 # --------------------------------------------------------------------------------------------------------------------
-# Products index
-# --------------------------------------------------------------------------------------------------------------------
-
-PRODUCTS_PAGE = {
-    "en": {"title": "Products · Logical Knight",
-           "desc": "Logical Knight products: IPPC Ledger for timber deliveries and ISPM 15 records, and Data Workbench for checked, understandable data from CSV and Excel files.",
-           "eyebrow": "Products", "h1": "Software for one problem at a time.",
-           "lede": "Each Logical Knight product starts with one real problem and tries to solve it properly. This is what we have built so far.",
-           "more_h": "More to come.",
-           "more": "We keep looking for real problems worth solving. If you have one, we would like to hear about it.",
-           "more_cta": "Tell us your problem",
-           "apps_h": "Already using a product?",
-           "apps": [("IPPC Ledger", f"{APP}/login?lang=en", "Log in to IPPC Ledger"), ("Data Workbench", WB_LOGIN, "Sign in to Data Workbench")]},
-    "de": {"title": "Produkte · Logical Knight",
-           "desc": "Die Produkte von Logical Knight: IPPC Ledger für Wareneingänge und ISPM-15-Nachweise, und Data Workbench für geprüfte, verständliche Daten aus CSV- und Excel-Dateien.",
-           "eyebrow": "Produkte", "h1": "Software für jeweils ein Problem.",
-           "lede": "Jedes Produkt von Logical Knight beginnt mit einem echten Problem und versucht, es richtig zu lösen. Das haben wir bisher gebaut.",
-           "more_h": "Weitere folgen.",
-           "more": "Wir suchen weiter nach echten Problemen, die sich zu lösen lohnen. Wenn Sie eins haben, hören wir gern davon.",
-           "more_cta": "Problem schildern",
-           "apps_h": "Sie nutzen schon ein Produkt?",
-           "apps": [("IPPC Ledger", f"{APP}/login?lang=de", "Bei IPPC Ledger anmelden"), ("Data Workbench", WB_LOGIN, "Bei Data Workbench anmelden (englisch)")]},
-}
-
-
-def products(lang: str) -> str:
-    c = PRODUCTS_PAGE[lang]
-    apps = "".join(f'<li><a href="{h}">{e(label)}</a></li>' for _, h, label in c["apps"])
-    main = f'''  <main id="main">
-{page_head(c["eyebrow"], c["h1"], b(c["lede"]))}
-    <section class="section section--flush" aria-label="{c["eyebrow"]}">
-      <div class="container">
-        <div class="products">
-{product_rows(lang, "h2")}
-        </div>
-        <div class="more">
-          <h2 class="h-md">{c["more_h"]}</h2>
-          <p>{c["more"]}</p>
-          <p><a class="link-arrow" href="{path("contact", lang)}">{c["more_cta"]}</a></p>
-        </div>
-        <div class="signin-links">
-          <h2 class="h-sm">{c["apps_h"]}</h2>
-          <ul>{apps}</ul>
-        </div>
-      </div>
-    </section>
-  </main>
-'''
-    return page(lang, "products", c["title"], c["desc"], main, "products", cta=(
-        ("Try Data Workbench" if lang == "en" else "Data Workbench testen"), WB_EARLY))
-
-
-# --------------------------------------------------------------------------------------------------------------------
-# Data Workbench
-# --------------------------------------------------------------------------------------------------------------------
-
-DW = {
-    "en": {
-        "title": "Check and clean CSV and Excel files | Data Workbench",
-        "desc": "Check CSV and Excel files for missing values, duplicates and suspicious data. Review changes before approving an export. Request free early access.",
-        "status": "Free Early Access",
-        "h1": "Check and clean your CSV and Excel files.",
-        "lede": "Find missing values, duplicates and inconsistent formats in your spreadsheets. See each proposed change next to the original value, decide what to keep and approve the result before downloading it.",
-        "example_btn": "See a change example",
-        "cta1": "Request Free Early Access", "cta2": "Sign in",
-        "hero_note": "Free for now, while we learn from real use. We review every request before granting access.",
-        "lang_note": "",
-        "problem_h": "Spreadsheets you cannot fully trust.",
-        "problem": ["Files arrive from suppliers, shops and other systems. Prices use commas, product codes lose their leading zeros, and columns are empty or mean different things.",
-                    "Fixing it by hand takes time. And afterwards, nobody can say exactly what was changed, or why."],
-        "how_h": "How it works.",
-        "how_lede": "From a raw file to an output you approved.",
-        "steps": [("Upload", "A CSV or Excel file. The original is stored exactly as received."),
-                  ("Check quality", "See types, gaps, duplicates and suspicious values, column by column."),
-                  ("Prepare", "Choose how each column is read. Data Workbench suggests a column for each field, with a "
-                   "confidence and the reasons, using only headers and column statistics. You decide: nothing is "
-                   "applied without your approval."),
-                  ("Review changes", "See every value before and after, and decide the open questions."),
-                  ("Approve", "Approve the exact output, then download it."),
-                  ("Analyse", "Run documented analysis on approved data, with methods and limits stated."),
-                  ("Dashboard", "Build private dashboards for your organisation.")],
-        "control_h": "Important changes wait for you.",
-        "control_lede": "The review screen shows the original value, the prepared value and why it changed.",
-        "control": ["Your original file is never changed.", "Every change is recorded.",
-                    "Anything the rules cannot read waits for your decision instead of being guessed.",
-                    "Nothing is approved automatically."],
-        "limits_h": "What you can try now.",
-        "limits": [("Formats", "CSV, XLSX"), ("File size", "up to 20 MB"), ("Rows per sheet", "up to 10,000"),
-                   ("Columns", "up to 100"), ("Sheets per workbook", "up to 5"), ("Formulas", "shown, never run")],
-        "not_included": "Data Workbench prepares and explains data. It does not do forecasting or train machine-learning models.",
-        "faq_h": "Questions about checking CSV and Excel files",
-        "faq": [
-            ("Which file formats can I check?", "You can upload CSV and XLSX files up to 20 MB. The current limits are 10,000 rows per sheet, 100 columns and five sheets per workbook. Formulas are shown, never run."),
-            ("Which data problems can I find?", "The quality check shows data types, missing values, duplicates and suspicious values for each column. Review the findings, choose how columns are read and decide which changes to approve."),
-            ("How do I keep leading zeros in product codes?", "Read product codes as text when preparing the columns. The review shows the original and prepared values, so you can check codes such as 00123 before approving the output."),
-            ("Does cleaning overwrite my original file?", "No. The original stays unchanged and changes are recorded. You see the values before and after, resolve open questions and approve the exact output before downloading it."),
-            ("Can I prepare product files for Shopify?", "Yes. An approved result can be exported for Shopify's product import, with a Matrixify file available as an option. These file exports are separate from the Shopify app, which is still in development."),
-            ("Can I use the application in German?", "The application is currently in English. This website explains the workflow in German and English. Access is by request; Free Early Access is currently free and is not a permanent free plan."),
-        ],
-        "early_h": "Free Early Access.",
-        "early_lede": "Free while we learn from real use.",
-        "early": ["Early Access is currently free. It is not a permanent free plan.",
-                  "Access is controlled. We review requests and send invitations directly.",
-                  "Each company gets its own private organisation.",
-                  "Features may change as we learn.",
-                  "You must have permission to upload the data you use."],
-        "final_h": "Want to try it with your own files?",
-        "final": f"Request access, and we will get back to you. Questions to <a href=\"mailto:{HELLO}\">{HELLO}</a>; if you already use Data Workbench, <a href=\"mailto:{SUPPORT}\">{SUPPORT}</a>.",
-    },
-    "de": {
-        "title": "CSV und Excel prüfen und bereinigen | Data Workbench",
-        "desc": "CSV und Excel auf fehlende Werte, Dubletten und auffällige Daten prüfen. Änderungen vor dem Export freigeben. Kostenlosen Vorabzugang anfragen.",
-        "status": "Kostenloser Vorabzugang",
-        "h1": "CSV- und Excel-Dateien prüfen und bereinigen.",
-        "lede": "Finden Sie fehlende Werte, Dubletten und uneinheitliche Formate in Ihren Tabellen. Sehen Sie jede vorgeschlagene Änderung neben dem Originalwert, entscheiden Sie, was bleiben soll, und geben Sie das Ergebnis vor dem Herunterladen frei.",
-        "example_btn": "Änderungsbeispiel ansehen",
-        "cta1": "Kostenlosen Vorabzugang anfragen", "cta2": "Anmelden",
-        "hero_note": "Derzeit kostenlos, solange wir aus der echten Nutzung lernen. Wir prüfen jede Anfrage, bevor wir Zugang gewähren.",
-        "lang_note": "Die Anwendung ist derzeit nur auf Englisch verfügbar. Dort heißt der Vorabzugang „Free Early Access“.",
-        "problem_h": "Tabellen, denen man nicht ganz traut.",
-        "problem": ["Dateien kommen von Lieferanten, aus Shops und anderen Systemen. Preise stehen mit Komma, Artikelnummern verlieren ihre führenden Nullen, und Spalten sind leer oder bedeuten Unterschiedliches.",
-                    "Das von Hand zu bereinigen kostet Zeit. Und danach kann niemand genau sagen, was geändert wurde und warum."],
-        "how_h": "So funktioniert es.",
-        "how_lede": "Von der Rohdatei zu einem Ergebnis, das Sie freigegeben haben.",
-        "steps": [("Hochladen", "Eine CSV- oder Excel-Datei. Das Original wird unverändert gespeichert."),
-                  ("Qualität prüfen", "Datentypen, Lücken, Dubletten und auffällige Werte, Spalte für Spalte."),
-                  ("Vorbereiten", "Sie legen fest, wie jede Spalte gelesen wird. Data Workbench schlägt für jedes Feld eine "
-                   "Spalte vor, mit Einstufung und Begründung, nur anhand von Spaltenköpfen und Spaltenstatistiken. "
-                   "Sie entscheiden: Ohne Ihre Freigabe wird nichts übernommen."),
-                  ("Änderungen prüfen", "Jeder Wert vorher und nachher. Offene Fragen entscheiden Sie."),
-                  ("Freigeben", "Sie geben genau das Ergebnis frei und laden es herunter."),
-                  ("Auswerten", "Dokumentierte Auswertungen auf freigegebenen Daten, mit Methode und Grenzen."),
-                  ("Dashboard", "Private Dashboards für Ihr Unternehmen.")],
-        "control_h": "Wichtige Änderungen warten auf Sie.",
-        "control_lede": "Die Prüfansicht zeigt den ursprünglichen Wert, den vorbereiteten Wert und den Grund der Änderung.",
-        "control": ["Ihre Originaldatei wird nie verändert.", "Jede Änderung wird festgehalten.",
-                    "Was die Regeln nicht lesen können, wartet auf Ihre Entscheidung, statt geraten zu werden.",
-                    "Nichts wird automatisch freigegeben."],
-        "limits_h": "Was Sie jetzt ausprobieren können.",
-        "limits": [("Formate", "CSV, XLSX"), ("Dateigröße", "bis 20 MB"), ("Zeilen je Blatt", "bis 10.000"),
-                   ("Spalten", "bis 100"), ("Blätter je Arbeitsmappe", "bis 5"), ("Formeln", "angezeigt, nie ausgeführt")],
-        "not_included": "Data Workbench bereitet Daten auf und macht sie verständlich. Es erstellt keine Prognosen und trainiert keine Modelle für maschinelles Lernen.",
-        "faq_h": "Fragen zum Prüfen von CSV- und Excel-Dateien",
-        "faq": [
-            ("Welche Dateiformate kann ich prüfen?", "Sie können CSV- und XLSX-Dateien bis 20 MB hochladen. Derzeit gelten 10.000 Zeilen je Blatt, 100 Spalten und fünf Blätter je Arbeitsmappe als Grenze. Formeln werden angezeigt, nie ausgeführt."),
-            ("Welche Datenprobleme kann ich finden?", "Die Qualitätsprüfung zeigt Datentypen, fehlende Werte, Dubletten und auffällige Werte je Spalte. Sie prüfen die Hinweise, legen fest, wie Spalten gelesen werden, und entscheiden über die Freigabe der Änderungen."),
-            ("Wie bleiben führende Nullen in Artikelnummern erhalten?", "Lassen Sie Artikelnummern beim Vorbereiten der Spalten als Text lesen. Die Prüfansicht zeigt den ursprünglichen und den vorbereiteten Wert. So können Sie Nummern wie 00123 vor der Freigabe kontrollieren."),
-            ("Überschreibt die Bereinigung meine Originaldatei?", "Nein. Das Original bleibt unverändert und Änderungen werden festgehalten. Sie sehen die Werte vorher und nachher, klären offene Fragen und geben genau das Ergebnis vor dem Herunterladen frei."),
-            ("Kann ich Produktdateien für Shopify vorbereiten?", "Ja. Ein freigegebenes Ergebnis lässt sich für den Produktimport von Shopify exportieren. Eine Datei für Matrixify gibt es als Option. Diese Dateiexporte sind von der Shopify-App getrennt, die noch in Entwicklung ist."),
-            ("Kann ich die Anwendung auf Deutsch nutzen?", "Die Anwendung ist derzeit auf Englisch verfügbar. Diese Website erklärt den Ablauf auf Deutsch und Englisch. Sie fragen den Zugang an; der kostenlose Vorabzugang ist kein dauerhaft kostenloses Angebot."),
-        ],
-        "early_h": "Kostenloser Vorabzugang.",
-        "early_lede": "Kostenlos, solange wir aus der echten Nutzung lernen.",
-        "early": ["Der Vorabzugang ist derzeit kostenlos. Er ist kein dauerhaft kostenloses Angebot.",
-                  "Der Zugang ist begrenzt. Wir prüfen Anfragen und versenden die Einladungen direkt.",
-                  "Jedes Unternehmen bekommt einen eigenen, privaten Bereich.",
-                  "Funktionen können sich ändern, während wir lernen.",
-                  "Sie dürfen nur Daten hochladen, für die Sie die Erlaubnis haben."],
-        "final_h": "Mit Ihren eigenen Dateien ausprobieren?",
-        "final": f"Fragen Sie den Zugang an, wir melden uns. Fragen an <a href=\"mailto:{HELLO}\">{HELLO}</a>; wenn Sie Data Workbench schon nutzen, an <a href=\"mailto:{SUPPORT}\">{SUPPORT}</a>.",
-    },
-}
-
-
-def data_workbench(lang: str) -> str:
-    c = DW[lang]
-    paras = lambda items: "".join(f"<p>{b(x)}</p>" for x in items)  # noqa: E731
-    lang_note = f'\n        <p class="note note--lang">{b(c["lang_note"])}</p>' if c["lang_note"] else ""
-    extra = f'''
-        <p class="btn-row">
-          <a class="btn btn--primary" href="{WB_EARLY}" data-umami-event="dw_early_access_click">{c["cta1"]}</a>
-          <a class="btn btn--secondary" href="{WB_LOGIN}">{c["cta2"]}</a>
-          <a class="btn btn--secondary" href="#control-title" data-umami-event="dw_example_click">{e(c["example_btn"])}</a>
-        </p>
-        <p class="hero-note">{c["hero_note"]}</p>{lang_note}'''
-    limits = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in c["limits"])
-    main = f'''  <main id="main">
-{page_head(f'{b("Data Workbench")} {status_pill(c["status"])}', c["h1"], b(c["lede"]), extra)}
-    <section class="section section--flush" aria-labelledby="problem-title">
-      <div class="container split">
-        <h2 id="problem-title" class="h-lg">{c["problem_h"]}</h2>
-        <div class="split__body prose prose--lg">{paras(c["problem"])}</div>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="how-title">
-      <div class="container">
-        <div class="section-intro">
-          <h2 id="how-title" class="h-lg">{c["how_h"]}</h2>
-          <p class="lede">{c["how_lede"]}</p>
-        </div>
-        {steps_list(c["steps"], "steps steps--seven")}
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="control-title">
-      <div class="container split split--visual">
-        <div>
-          <h2 id="control-title" class="h-lg">{c["control_h"]}</h2>
-          <p class="lede">{c["control_lede"]}</p>
-          <ul class="ticks">{"".join(f"<li>{x}</li>" for x in c["control"])}</ul>
-        </div>
-        {dw_illustration(lang)}
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="limits-title">
-      <div class="container">
-        <h2 id="limits-title" class="h-lg section-title">{c["limits_h"]}</h2>
-        <dl class="facts">{limits}</dl>
-        <p class="note">{b(c["not_included"])}</p>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="shop-title">
-      <div class="container split">
-        <div>
-          <h2 id="shop-title" class="h-lg">{SHOP_FILES[lang]["h"]}</h2>
-          <p class="lede">{b(SHOP_FILES[lang]["lede"])}</p>
-        </div>
-        <div class="split__body">
-          <ul class="ticks">{"".join(f"<li>{b(x)}</li>" for x in SHOP_FILES[lang]["items"])}</ul>
-          <p class="prose"><a href="{path("dw_shopify", lang)}">{e(SHOP_FILES[lang]["app_link"])}</a></p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="faq" aria-labelledby="faq-title">
-      <div class="container">
-        <div class="section-intro"><h2 id="faq-title" class="h-lg">{e(c["faq_h"])}</h2></div>
-        <div class="faq">{"".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in c["faq"])}</div>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="early-title">
-      <div class="container split">
-        <div>
-          <h2 id="early-title" class="h-lg">{c["early_h"]}</h2>
-          <p class="lede">{c["early_lede"]}</p>
-        </div>
-        <ul class="split__body ticks">{"".join(f"<li>{x}</li>" for x in c["early"])}</ul>
-      </div>
-    </section>
-
-{closing(c["final_h"], c["final"], (c["cta1"], WB_EARLY), (c["cta2"], WB_LOGIN))}
-  </main>
-'''
-    return page(lang, "dw", c["title"], c["desc"], main, "products", cta=("Try Data Workbench" if lang == "en" else "Data Workbench testen", WB_EARLY))
-
-
-# --------------------------------------------------------------------------------------------------------------------
-# IPPC Ledger
-# --------------------------------------------------------------------------------------------------------------------
-
-def ippc(lang: str) -> str:
-    c = IPPC[lang]
-    pilot = f"{APP}/pilot?lang={lang}"
-    login = f"{APP}/login?lang={lang}"
-    gs = path("ippc_gs", lang)
-    ids = dict(zip(("problem", "flow", "example", "export", "features", "start", "data", "pilot", "faq"),
-                   {"de": ("problem", "ablauf", "beispiel", "export", "funktionen", "einstieg", "daten", "pilot", "faq"),
-                    "en": ("problem", "how", "example", "export", "features", "start", "data", "pilot", "faq")}[lang]))
-
-    def sec(key: str, eyebrow: str, h: str, body: str) -> str:
-        sid = ids[key]
-        return f'''    <section class="section" id="{sid}" aria-labelledby="{sid}-title">
-      <div class="container">
-        <div class="section-intro"><p class="eyebrow">{eyebrow}</p><h2 class="h-lg" id="{sid}-title">{e(h)}</h2></div>
-        {body}
-      </div>
-    </section>
-'''
-
-    ruled = lambda items: '<ul class="ruled">' + "".join(f"<li><h3>{e(h)}</h3><p>{e(p)}</p></li>" for h, p in items) + "</ul>"  # noqa: E731
-    overview = f'<a class="btn btn--secondary" href="{OVERVIEW[lang]}" type="application/pdf">{c["overview_btn"]}</a>'
-    shot_name, shot_alt, shot_cap = c["hero_shot"]
-    shots = "".join(figure(f"/assets/img/ippc/{lang}/{n}", alt, cap) for n, alt, cap in c["shots"])
-    extra = f'''
-        <p class="btn-row">
-          <a class="btn btn--primary" href="{pilot}" data-umami-event="ippc_pilot_click">{c["pilot_btn"]}</a>
-          <a class="btn btn--secondary" href="{path("bow", lang)}" data-umami-event="ippc_bow_explore_hero_click">{e(c["modules"]["bow"]["btn"])}</a>
-          {overview}
-          <a class="btn btn--secondary" href="#{ids["example"]}" data-umami-event="ippc_example_click">{e(c["example_btn"])}</a>
-        </p>
-        <p class="hero-note">{c["login_note"]} <a href="{login}">{c["login"]}</a></p>'''
-
-    def module_card(m: dict) -> str:
-        href = path("bow", lang) if m.get("bow") else f'#{m["anchor"]}'
-        ticks = '<ul class="ticks">' + "".join(f"<li>{e(t)}</li>" for t in m["benefits"]) + "</ul>"
-        return (f'<li><h3>{e(m["label"])}</h3><p class="prose">{e(m["who"])}</p>{ticks}'
-                f'<p class="btn-row"><a class="btn btn--primary" href="{href}" data-umami-event="{m["umami"]}">{e(m["btn"])}</a></p></li>')
-    modules = ('<ul class="ruled">' + module_card(c["modules"]["wood"]) + module_card(c["modules"]["bow"]) + "</ul>")
-    modules_section = f'''    <section class="section section--tint" id="modules" aria-labelledby="modules-title">
-      <div class="container">
-        <div class="section-intro"><p class="eyebrow">{e(c["modules_eyebrow"])}</p><h2 class="h-lg" id="modules-title">{e(c["modules_h"])}</h2></div>
-        {modules}
-      </div>
-    </section>
-'''
-    main = f'''  <main id="main">
-{page_head(f'{b("IPPC Ledger")} {status_pill(c["status"])}', e(c["h1"]), e(c["lede"]), extra)}
-{modules_section}    <section class="section section--flush" aria-label="{escape(shot_alt)}">
-      <div class="container">
-        {figure(f"/assets/img/ippc/{lang}/{shot_name}", shot_alt, e(shot_cap), "shot shot--hero", lazy=False)}
-        <p class="note">{e(c["status_note"])}</p>
-      </div>
-    </section>
-{sec("problem", c["problem_eyebrow"], c["problem_h"], ruled(c["problem"]))}
-{sec("flow", c["flow_eyebrow"], c["flow_h"], steps_list(c["flow"], "steps steps--five"))}
-{sec("example", c["ex_eyebrow"], c["ex_h"], f'<p class="lede">{e(c["ex_lede"])}</p><div class="shots">{shots}</div>')}
-{sec("export", c["pack_eyebrow"], c["pack_h"], f'<p class="lede">{e(c["pack_lede"])}</p><dl class="pack">' + "".join(f"<div><dt><code>{escape(f)}</code></dt><dd>{e(d)}</dd></div>" for f, d in c["pack"]) + f'</dl><p class="note">{e(c["pack_note"])}</p>')}
-{sec("features", c["feat_eyebrow"], c["feat_h"], ruled(c["features"]) + f'<p class="prose"><a href="{path("bow", lang)}">{e(BOW[lang]["ippc_link"])}</a></p>')}
-{sec("start", c["gs_eyebrow"], c["gs_h"], '<ul class="ticks ticks--lg">' + "".join(f"<li><strong>{e(h)}</strong> {e(p)}</li>" for h, p in c["gs_items"]) + f'</ul><p class="prose">{b(c["gs_text"].format(gs=gs))}</p>')}
-{sec("data", c["data_eyebrow"], c["data_h"], ruled(c["data"]))}
-{sec("pilot", c["pilot_eyebrow"], c["pilot_h"], f'<p class="lede">{e(c["pilot_scope"])}</p>' + steps_list(c["pilot_steps"], "steps steps--five") + f'<p class="btn-row"><a class="btn btn--primary" href="{pilot}" data-umami-event="ippc_pilot_click">{c["pilot_btn"]}</a></p>')}
-{sec("faq", c["faq_eyebrow"], c["faq_h"], '<div class="faq">' + "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in c["faq"]) + "</div>")}
-    <section class="section closing" aria-labelledby="closing-title">
-      <div class="container closing__inner">
-        <h2 id="closing-title" class="h-lg">{c["final_h"]}</h2>
-        <p class="lede">{b(c["final_text"])}</p>
-        <p class="btn-row btn-row--center"><a class="btn btn--primary" href="{pilot}" data-umami-event="ippc_pilot_click">{c["pilot_btn"]}</a> {overview}</p>
-        <p class="fineprint">{c["fictional"]}</p>
-      </div>
-    </section>
-  </main>
-'''
-    return page(lang, "ippc", c["title"], c["desc"], main, "products", cta=(c["pilot_btn"], pilot))
-
-
-def ippc_getting_started(lang: str) -> str:
-    c, g = IPPC[lang], GS[lang]
-    items = []
-    for i, step in enumerate(g["steps"]):
-        h, p = step[0], step[1]
-        pic = figure(f"/assets/img/ippc/{lang}/{step[2]}", h, c["shot_label"]) if len(step) > 2 else ""
-        items.append(f'<li class="guide__step"><h2 class="h-sm"><span class="steps__n" aria-hidden="true">{i + 1:02d}</span> {e(h)}</h2><p>{e(p)}</p>{pic}</li>')
-    main = f'''  <main id="main">
-{page_head(b("IPPC Ledger"), e(g["h1"]), e(g["lede"]))}
-    <section class="section section--flush">
-      <div class="container narrow">
-        <ol class="guide">{"".join(items)}</ol>
-        <p class="prose">{g["help"]} · <a href="{path("ippc", lang)}">{e(g["back"])}</a></p>
-      </div>
-    </section>
-  </main>
-'''
-    return page(lang, "ippc_gs", g["title"], g["lede"], main, "products", cta=(c["pilot_btn"], f"{APP}/pilot?lang={lang}"))
-
-
-def dw_shopify(lang: str) -> str:
-    """The Shopify app page under Data Workbench: status in development, also the app's help and data page."""
-    c = SHOPIFY_APP[lang]
-    question_href = f'mailto:{HELLO}?subject={quote(c["subject"])}'
-    question_btn = (f'<a class="btn btn--primary" href="{question_href}" '
-                    f'data-umami-event="dw_shopify_question_click">{e(c["question_btn"])}</a>')
-    files_href = f'{path("dw", lang)}#shop-title'
-    extra = (f'<p class="btn-row">{question_btn} '
-             f'<a class="btn btn--secondary" href="{files_href}">{e(c["files_btn"])}</a></p>')
-    ruled = lambda items: '<ul class="ruled">' + "".join(f"<li><h3>{e(h)}</h3><p>{e(p)}</p></li>" for h, p in items) + "</ul>"  # noqa: E731
-    ticks = lambda items: '<ul class="ticks">' + "".join(f"<li>{e(t)}</li>" for t in items) + "</ul>"  # noqa: E731
-
-    def sec(sid: str, h: str, body: str) -> str:
-        return f"""    <section class="section" id="{sid}" aria-labelledby="{sid}-title">
-      <div class="container">
-        <div class="section-intro"><h2 class="h-lg" id="{sid}-title">{e(h)}</h2></div>
-        {body}
-      </div>
-    </section>
-"""
-    status = "".join(f'<p class="prose">{e(t)}</p>' for t in c["status_text"])
-    contact = b(c["cta"]).format(hello=f'<a href="mailto:{HELLO}">{HELLO}</a>', support=f'<a href="mailto:{SUPPORT}">{SUPPORT}</a>')
-    main = f"""  <main id="main">
-{page_head(f'{b("Data Workbench")} {status_pill(c["status"])}', e(c["h1"]), e(c["lede"]), extra)}
-{sec("how", c["how_h"], ruled(c["how"]))}
-{sec("faq", c["faq_h"], '<div class="faq">' + "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in c["faq"]) + "</div>")}
-{sec("never", c["never_h"], ticks(c["never"]))}
-{sec("data", c["data_h"], ticks(c["data"]))}
-{sec("status", c["status_h"], status)}
-    <section class="section closing" aria-labelledby="closing-title">
-      <div class="container closing__inner">
-        <h2 id="closing-title" class="h-lg">{e(c["cta_h"])}</h2>
-        <p class="lede">{contact}</p>
-        <p class="btn-row btn-row--center">{question_btn}</p>
-        <p class="prose"><a href="{path("dw", lang)}">{b(c["back"])}</a></p>
-      </div>
-    </section>
-  </main>
-"""
-    return page(lang, "dw_shopify", c["title"], c["desc"], main, "products", cta=(c["question_btn"], question_href))
-
-
-def bow_making(lang: str) -> str:
-    """The bow-making module page under IPPC Ledger (pilot status; content_bow.py)."""
-    c = BOW[lang]
-    mail_href = f'mailto:{HELLO}?subject={quote(c["subject"])}'
-    mail = f'<a href="{mail_href}">{HELLO}</a>'
-    pilot_btn = (f'<a class="btn btn--primary" href="{mail_href}" '
-                 f'data-umami-event="ippc_bow_pilot_click">{e(c["pilot_btn"])}</a>')
-    login = f"{APP}/login?lang={lang}"  # the same application and sign-in as IPPC Ledger, for workshops already in the pilot
-    extra = (f'<p class="btn-row">{pilot_btn}</p>'
-             f'<p class="hero-note">{IPPC[lang]["login_note"]} <a href="{login}">{IPPC[lang]["login"]}</a></p>')
-    ruled = lambda items: '<ul class="ruled">' + "".join(f"<li><h3>{e(h)}</h3><p>{e(p)}</p></li>" for h, p in items) + "</ul>"  # noqa: E731
-
-    def sec(sid: str, h: str, body: str) -> str:
-        return f"""    <section class="section" id="{sid}" aria-labelledby="{sid}-title">
-      <div class="container">
-        <div class="section-intro"><h2 class="h-lg" id="{sid}-title">{e(h)}</h2></div>
-        {body}
-      </div>
-    </section>
-"""
-    limits = '<ul class="ticks">' + "".join(f"<li>{e(t)}</li>" for t in c["limits"]) + "</ul>"
-    status = "".join(f'<p class="prose">{e(t)}</p>' for t in c["status_text"])
-    shots = "".join(figure(f"/assets/img/bow/{lang}/{n}", alt, cap) for n, alt, cap in c["shots"])
-    main = f"""  <main id="main">
-{page_head(f'{b("IPPC Ledger")} {status_pill(c["status"])}', e(c["h1"]), e(c["lede"]), extra)}
-{sec("problem", c["problem_h"], ruled(c["problem"]))}
-{sec("workflow", c["workflow_h"], steps_list(c["workflow"]))}
-{sec("example", c["example_h"], f'<p class="lede">{e(c["example_lede"])}</p>' + steps_list(c["example"]))}
-{sec("screens", c["screens_h"], f'<p class="lede">{e(c["screens_lede"])}</p><div class="shots">{shots}</div>')}
-{sec("module", c["how_h"], ruled(c["how"]))}
-{sec("handover", c["handover_h"], f'<p class="lede">{e(c["handover_lede"])}</p>' + ruled(c["handover"]))}
-{sec("faq", c["faq_h"], '<div class="faq">' + "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in c["faq"]) + "</div>")}
-{sec("limits", c["limits_h"], limits)}
-{sec("status", c["status_h"], status)}
-    <section class="section closing" aria-labelledby="closing-title">
-      <div class="container closing__inner">
-        <h2 id="closing-title" class="h-lg">{e(c["cta_h"])}</h2>
-        <p class="lede">{c["cta"].format(mail=mail)}</p>
-        <p class="btn-row btn-row--center">{pilot_btn}</p>
-        <p class="prose"><a href="{path("ippc", lang)}">{b(c["back"])}</a></p>
-      </div>
-    </section>
-  </main>
-"""
-    return page(lang, "bow", c["title"], c["desc"], main, "products", cta=(c["pilot_btn"], mail_href))
-
-
-# --------------------------------------------------------------------------------------------------------------------
 # Contact
 # --------------------------------------------------------------------------------------------------------------------
 
 CONTACT = {
     "en": {
-        "title": "Tell us what is not working · Logical Knight",
-        "desc": "Tell Logical Knight about a business problem that software should solve: repetitive work, messy spreadsheets, missing information. Or write to hello@logicalknight.com.",
+        "title": "Tell us about your project · Logical Knight",
+        "desc": "Describe your software project to Logical Knight: what you need, your requirements and the result you want. Or write to hello@logicalknight.com.",
         "eyebrow": "Contact",
-        "h1": "Tell us what is not working.",
-        "lede": "We are always interested in real business problems. If your team is stuck with repetitive work, messy spreadsheets, missing information or a process that existing software handles badly, tell us about it.",
-        "form_h": "Describe the problem",
+        "h1": "Tell us about your project.",
+        "lede": "We build software to your requirements. Describe the project, what the software has to do and what should be better afterwards. A few sentences are enough to start.",
+        "form_h": "Describe your project",
         "name": "Your name", "company": "Company", "optional": "optional",
-        "problem": "What is getting in the way?",
-        "problem_hint": "For example: every week we copy delivery notes into three different spreadsheets.",
-        "today": "What do you do today instead?",
+        "problem": "Your project and requirements",
+        "problem_hint": "For example: every week we copy delivery notes into three spreadsheets. We need one application for five people, connected to our accounting.",
+        "outcome": "What result do you want?",
         "submit": "Open in my e-mail app",
         "how": "This opens your e-mail app with your message filled in. Nothing is sent from this page; it reaches us only when you press send there. We reply to the address you send from.",
+        "how_api": "Your message goes directly to our team. We reply by e-mail.",
+        "ok": "Thank you. Your message has been received under reference {ref}. We reply by e-mail.",
         "sent": "Your e-mail app should open now. If it does not, write to us directly at",
-        "subject": "Problem worth solving", "subject_from": "from",
-        "labels": {"name": "Name", "company": "Company", "problem": "What is getting in the way", "today": "What we do today instead"},
+        "subject": "Software project", "subject_from": "from",
+        "labels": {"name": "Name", "company": "Company", "problem": "Project and requirements", "outcome": "Desired result"},
+        "err_problem": "Please describe your project briefly.",
         "nojs": "Write to us at",
         "next_h": "What happens next",
         "next": ["We read your message and reply by e-mail.",
-                 "If we can help, or are already building something similar, we say so.",
-                 "If we cannot, we say that too."],
+                 "If we have questions about the requirements, we ask them first.",
+                 "If we can help, you receive a written offer. If we cannot, we say so."],
         "also_h": "Also welcome",
-        "also": "Product ideas, specialist knowledge, consultants and possible partners. Write to the same address.",
+        "also": "Specialist knowledge, consultants and possible partners. Write to the same address.",
         "direct_h": "Write to us directly",
         "direct": [("General enquiries", f'<a href="mailto:{HELLO}">{HELLO}</a>'),
-                   ("Support for existing users", f'<a href="mailto:{SUPPORT}">{SUPPORT}</a>'),
-                   ("Questions about our products", '<a href="https://staff.logicalknight.com/ask?lang=en">Ask a question</a>'),
-                   ("IPPC Ledger pilot", f'<a href="{APP}/pilot?lang=en">Request a pilot</a>'),
-                   ("Data Workbench", f'<a href="{WB_EARLY}">Request Free Early Access</a>')],
-        "privacy": "How we handle e-mail is described in the <a href=\"/datenschutz/#contact\">privacy policy</a>.",
+                   ("Support for existing customers", f'<a href="mailto:{SUPPORT}">{SUPPORT}</a>'),
+                   ("Hardware quotations", '<a href="/en/hardware/catalogue/#quote">Request a quotation</a>')],
+        "privacy": "How we handle e-mail is described in the <a href=\"/en/privacy/#contact\">privacy policy</a>.",
     },
     "de": {
-        "title": "Schildern Sie uns, was nicht funktioniert · Logical Knight",
-        "desc": "Erzählen Sie Logical Knight von einem Problem, das Software lösen sollte: wiederkehrende Handarbeit, unübersichtliche Tabellen, fehlende Informationen. Oder schreiben Sie an hello@logicalknight.com.",
+        "title": "Beschreiben Sie Ihr Projekt · Logical Knight",
+        "desc": "Beschreiben Sie Logical Knight Ihr Softwareprojekt: was Sie brauchen, Ihre Anforderungen und das gewünschte Ergebnis. Oder schreiben Sie an hello@logicalknight.com.",
         "eyebrow": "Kontakt",
-        "h1": "Schildern Sie uns, was nicht funktioniert.",
-        "lede": "Echte Probleme aus dem Arbeitsalltag interessieren uns immer. Wenn Ihr Team mit wiederkehrender Handarbeit, unübersichtlichen Tabellen, fehlenden Informationen oder einem Ablauf kämpft, den vorhandene Software schlecht abbildet, erzählen Sie uns davon.",
-        "form_h": "Problem beschreiben",
+        "h1": "Beschreiben Sie Ihr Projekt.",
+        "lede": "Wir entwickeln Software nach Ihren Anforderungen. Beschreiben Sie das Projekt, was die Software können muss und was danach besser sein soll. Für den Anfang genügen ein paar Sätze.",
+        "form_h": "Projekt beschreiben",
         "name": "Ihr Name", "company": "Unternehmen", "optional": "optional",
-        "problem": "Was steht Ihnen im Weg?",
-        "problem_hint": "Zum Beispiel: Jede Woche tippen wir Lieferscheine in drei verschiedene Tabellen ab.",
-        "today": "Wie lösen Sie es heute?",
+        "problem": "Ihr Projekt und Ihre Anforderungen",
+        "problem_hint": "Zum Beispiel: Jede Woche tippen wir Lieferscheine in drei Tabellen ab. Wir brauchen eine Anwendung für fünf Personen, verbunden mit unserer Buchhaltung.",
+        "outcome": "Welches Ergebnis wünschen Sie sich?",
         "submit": "In meinem E-Mail-Programm öffnen",
         "how": "Damit öffnet sich Ihr E-Mail-Programm mit Ihrer Nachricht. Von dieser Seite wird nichts gesendet; die Nachricht erreicht uns erst, wenn Sie dort auf Senden klicken. Wir antworten an die Adresse, von der Sie schreiben.",
+        "how_api": "Ihre Nachricht geht direkt an unser Team. Wir antworten per E-Mail.",
+        "ok": "Vielen Dank. Ihre Nachricht ist unter der Nummer {ref} eingegangen. Wir antworten per E-Mail.",
         "sent": "Ihr E-Mail-Programm sollte sich jetzt öffnen. Falls nicht, schreiben Sie uns direkt an",
-        "subject": "Ein Problem, das sich zu lösen lohnt", "subject_from": "von",
-        "labels": {"name": "Name", "company": "Unternehmen", "problem": "Was uns im Weg steht", "today": "Wie wir es heute lösen"},
+        "subject": "Softwareprojekt", "subject_from": "von",
+        "labels": {"name": "Name", "company": "Unternehmen", "problem": "Projekt und Anforderungen", "outcome": "Gewünschtes Ergebnis"},
+        "err_problem": "Bitte beschreiben Sie kurz Ihr Projekt.",
         "nojs": "Schreiben Sie uns an",
         "next_h": "Wie es weitergeht",
         "next": ["Wir lesen Ihre Nachricht und antworten per E-Mail.",
-                 "Wenn wir helfen können oder schon an etwas Ähnlichem arbeiten, sagen wir es Ihnen.",
-                 "Wenn nicht, sagen wir Ihnen das auch."],
+                 "Haben wir Fragen zu den Anforderungen, stellen wir sie zuerst.",
+                 "Wenn wir helfen können, erhalten Sie ein schriftliches Angebot. Wenn nicht, sagen wir es Ihnen."],
         "also_h": "Ebenfalls willkommen",
-        "also": "Produktideen, Fachwissen, Beraterinnen und Berater und mögliche Partner. Schreiben Sie an dieselbe Adresse.",
+        "also": "Fachwissen, Beraterinnen und Berater und mögliche Partner. Schreiben Sie an dieselbe Adresse.",
         "direct_h": "Direkt schreiben",
         "direct": [("Allgemeine Anfragen", f'<a href="mailto:{HELLO}">{HELLO}</a>'),
-                   ("Support für bestehende Nutzer", f'<a href="mailto:{SUPPORT}">{SUPPORT}</a>'),
-                   ("Fragen zu unseren Produkten", '<a href="https://staff.logicalknight.com/ask?lang=de">Frage stellen</a>'),
-                   ("Pilot IPPC Ledger", f'<a href="{APP}/pilot?lang=de">Pilot anfragen</a>'),
-                   ("Data Workbench", f'<a href="{WB_EARLY}">Kostenlosen Vorabzugang anfragen</a>')],
+                   ("Support für bestehende Kunden", f'<a href="mailto:{SUPPORT}">{SUPPORT}</a>'),
+                   ("Hardware-Angebote", '<a href="/de/hardware/katalog/#quote">Angebot anfordern</a>')],
         "privacy": "Wie wir mit E-Mails umgehen, steht in der <a href=\"/datenschutz/#kontakt\">Datenschutzerklärung</a>.",
     },
 }
@@ -1259,8 +833,21 @@ def contact(lang: str) -> str:
     c = CONTACT[lang]
     opt = f' <span class="field__opt">({c["optional"]})</span>'
     data = (f'data-to="{HELLO}" data-subject="{escape(c["subject"])}" data-subject-from="{escape(c["subject_from"])}" '
+            f'data-err-problem="{escape(c["err_problem"])}" '
             + " ".join(f'data-label-{k}="{escape(v)}"' for k, v in c["labels"].items()))
+    api = ""
+    if ENQUIRY_ENDPOINT:                 # wording of the send button and messages is shared with the quotation form
+        q = CATALOGUE[lang]
+        data += (f' data-endpoint="{escape(ENQUIRY_ENDPOINT)}" data-lang="{lang}" data-err-company="{escape(q["err_company"])}"'
+                 f' data-err-email="{escape(q["err_email"])}" data-err-send="{escape(q["err_send"])}"'
+                 f' data-ok="{escape(c["ok"])}" data-sending="{escape(q["sending"])}"')
+        api = f'''
+            <div class="field"><label for="f-email">{q["email"]}</label><input id="f-email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
+            <div class="field field--hp" aria-hidden="true"><label for="f-website">{q["hp"]}</label><input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>'''
     direct = "".join(f"<div><dt>{b(k)}</dt><dd>{v}</dd></div>" for k, v in c["direct"])
+    t = identity.LABELS[lang]
+    direct += (f'<div><dt>{COMPANY[lang]["details_h"]}</dt><dd>{b("Logical Knight")}, {identity.COUNTRY[lang]}<br>{t["cvr"]} <strong>{identity.CVR}</strong><br>'
+               f'{identity.cvr_link(lang)}</dd></div>')
     main = f'''  <main id="main">
 {page_head(c["eyebrow"], c["h1"], b(c["lede"]))}
     <section class="section section--flush" aria-labelledby="form-title">
@@ -1274,21 +861,21 @@ def contact(lang: str) -> str:
               <input id="f-name" name="name" type="text" autocomplete="name" maxlength="120">
             </div>
             <div class="field">
-              <label for="f-company">{c["company"]}{opt}</label>
-              <input id="f-company" name="company" type="text" autocomplete="organization" maxlength="160">
-            </div>
+              <label for="f-company">{c["company"]}{"" if ENQUIRY_ENDPOINT else opt}</label>
+              <input id="f-company" name="company" type="text" autocomplete="organization" maxlength="160"{" required" if ENQUIRY_ENDPOINT else ""}>
+            </div>{api}
             <div class="field">
               <label for="f-problem">{c["problem"]}</label>
-              <textarea id="f-problem" name="problem" rows="6" required maxlength="1500" aria-describedby="f-problem-hint"></textarea>
+              <textarea id="f-problem" name="problem" rows="6" required maxlength="1350" aria-describedby="f-problem-hint"></textarea>
               <p class="field__hint" id="f-problem-hint">{c["problem_hint"]}</p>
             </div>
             <div class="field">
-              <label for="f-today">{c["today"]}{opt}</label>
-              <textarea id="f-today" name="today" rows="3" maxlength="600"></textarea>
+              <label for="f-outcome">{c["outcome"]}{opt}</label>
+              <textarea id="f-outcome" name="outcome" rows="3" maxlength="450"></textarea>
             </div>
             <p class="field__error" role="alert" hidden></p>
-            <p><button class="btn btn--primary" type="submit" data-umami-event="contact_compose_click">{c["submit"]}</button></p>
-            <p class="field__hint">{c["how"]}</p>
+            <p><button class="btn btn--primary" type="submit" data-umami-event="contact_compose_click">{CATALOGUE[lang]["submit_api"] if ENQUIRY_ENDPOINT else c["submit"]}</button></p>
+            <p class="field__hint">{c["how_api"] if ENQUIRY_ENDPOINT else c["how"]}</p>
             <p class="compose__sent" role="status" hidden>{c["sent"]} <a href="mailto:{HELLO}">{HELLO}</a>.</p>
           </form>
         </div>
@@ -1309,34 +896,75 @@ def contact(lang: str) -> str:
 
 
 # --------------------------------------------------------------------------------------------------------------------
-# Legal pages: verbatim content, new layout. German page with an English section, as before.
+# Legal pages, one per language. Company details come from company_identity.py, the privacy texts from .github/site/legal.
 # --------------------------------------------------------------------------------------------------------------------
 
-LEGAL_META = {
-    "impressum": ("Impressum · Logical Knight", "Impressum (Anbieterkennzeichnung nach § 5 DDG) von Logical Knight.", "#legal-notice"),
-    "datenschutz": ("Datenschutzerklärung · Logical Knight", "Datenschutzerklärung von Logical Knight (Deutsch, English).", "#privacy-policy"),
-    "shopify-app-terms-2026-11-08": ("Terms of use, Shopify app (2026-11-08) · Logical Knight",
-                                     "Terms of use for the Shopify app Logical Knight Workbench, version 2026-11-08.", "", "en"),
-    "shopify-app-dpa-2026-11-08": ("Data processing agreement, Shopify app (2026-11-08) · Logical Knight",
-                                   "Data processing agreement (Art. 28 GDPR) for the Shopify app Logical Knight Workbench, version 2026-11-08.", "", "en"),
+IMPRINT = {
+    "en": {"title": "Legal notice · Logical Knight", "desc": "Legal notice of Logical Knight: registered company details, CVR number, management and contact.",
+           "h1": "Legal notice", "lede": "Provider of this website and of the services offered under logicalknight.com.", "details_h": "Company details",
+           "verify_h": "Check our registration", "verify": "Every Danish company is listed in the public company register (CVR), run by the Danish Business Authority (Erhvervsstyrelsen). Search for our CVR number there to check our details.",
+           "other": "In other languages"},
+    "de": {"title": "Impressum · Logical Knight", "desc": "Impressum von Logical Knight: eingetragene Unternehmensdaten, CVR-Nummer, Leitung und Kontakt.",
+           "h1": "Impressum", "lede": "Anbieter dieser Website und der unter logicalknight.com angebotenen Leistungen.", "details_h": "Angaben zum Unternehmen",
+           "verify_h": "Registrierung prüfen", "verify": "Jedes dänische Unternehmen steht im öffentlichen Unternehmensregister (CVR), das die dänische Behörde Erhvervsstyrelsen führt. Suchen Sie dort nach unserer CVR-Nummer, um unsere Angaben zu prüfen.",
+           "other": "In anderen Sprachen"},
+    "da": {"title": "Juridiske oplysninger · Logical Knight", "desc": "Juridiske oplysninger om Logical Knight: registrerede virksomhedsoplysninger, CVR-nummer, ledelse og kontakt.",
+           "h1": "Juridiske oplysninger", "lede": "Udbyder af denne hjemmeside og af de ydelser, der tilbydes på logicalknight.com.", "details_h": "Virksomhedsoplysninger",
+           "verify_h": "Kontrollér vores registrering", "verify": "Alle danske virksomheder står i Det Centrale Virksomhedsregister (CVR), som Erhvervsstyrelsen driver. Søg på vores CVR-nummer for at kontrollere oplysningerne.",
+           "other": "På andre sprog"},
 }
+PRIVACY = {
+    "en": {"title": "Privacy policy · Logical Knight", "desc": "How Logical Knight processes personal data: website, analytics, e-mail, enquiries and applications.",
+           "controller": "{name}, owned by {owner}, CVR number {cvr}, {address}, e-mail {hello}.", "note": "Nothing is sent from the page itself. "},
+    "de": {"title": "Datenschutzerklärung · Logical Knight", "desc": "Wie Logical Knight personenbezogene Daten verarbeitet: Website, Reichweitenmessung, E-Mail, Anfragen und Anwendungen.",
+           "controller": "{name}, Inhaberin {owner}, CVR-Nummer {cvr}, {address}, E-Mail {hello}.", "note": "Die Seite selbst sendet nichts. "},
+    "da": {"title": "Privatlivspolitik · Logical Knight", "desc": "Sådan behandler Logical Knight personoplysninger: hjemmeside, statistik, e-mail, forespørgsler og programmer.",
+           "controller": "{name}, ejet af {owner}, CVR-nummer {cvr}, {address}, e-mail {hello}.", "note": "Selve siden sender intet. "},
+}
+# Sections that older links (the applications, former bilingual pages) point to on the German addresses.
+OLD_ANCHORS = {"imprint": ("legal-notice",), "privacy": ("privacy-policy", "reach", "contact", "questions", "applications")}
 
 
-def legal(name: str) -> str:
-    title, desc, en_anchor, *lang = LEGAL_META[name]
-    lang = lang[0] if lang else "de"
-    p = LEGAL[name]
-    body = (LEGAL_SRC / f"{name}.html").read_text(encoding="utf-8")
-    en_href, de_href = p + en_anchor, p
+def legal_page(key: str, lang: str, title: str, desc: str, body: str) -> str:
+    links = " · ".join(f'<a href="{path(key, l)}" hreflang="{l}" lang="{l}">{name}</a>' for l, name in LANGS.items() if l != lang)
+    old = "".join(f'<span id="{a}"></span>' for a in OLD_ANCHORS[key]) if lang == "de" else ""
     main = f'''  <main id="main">
     <section class="section legal">
       <div class="container narrow legal__body">
-{body}      </div>
+{body}
+<p class="fineprint">{old}{IMPRINT[lang]["other"]}: {links}</p>
+      </div>
     </section>
   </main>
 '''
-    return (head(lang, title, desc, p, None, "page-inner page-legal") + header(lang, None, en_href, de_href)
-            + seal(lang) + main + footer(lang, en_href, de_href))
+    return page(lang, key, title, desc, main, None)
+
+
+def imprint(lang: str) -> str:
+    c = IMPRINT[lang]
+    return legal_page("imprint", lang, c["title"], c["desc"], f'''<h1>{c["h1"]}</h1>
+<p>{c["lede"]}</p>
+<h2>{c["details_h"]}</h2>
+{company_details(lang)}
+<h2>{c["verify_h"]}</h2>
+<p>{c["verify"]} {identity.cvr_link(lang)}.</p>''')
+
+
+def privacy(lang: str) -> str:
+    c = PRIVACY[lang]
+    body = (LEGAL_SRC / f"privacy-{lang}.html").read_text(encoding="utf-8")
+    protect = lambda s: f'<span translate="no" class="notranslate">{s}</span>'  # noqa: E731
+    controller = c["controller"].format(name=protect(identity.NAME), owner=protect(identity.OWNER), cvr=identity.CVR, address=identity.address_line(lang),
+                                        hello=f'<a href="mailto:{HELLO}">{HELLO}</a>')
+    if ENQUIRY_ENDPOINT:         # section 4b applies only when the forms send to our server
+        form, body = (LEGAL_SRC / f"privacy-form-{lang}.html").read_text(encoding="utf-8"), re.sub(r"(<h2 id=\"(?:contact|kontakt)\">[^\n]*\n<p>)[^{]*\{\{FORM_NOTE\}\}", r"\1", body)
+    else:
+        form = ""
+    for mark, value in (("{{CONTROLLER}}", controller), ("{{VERSION}}", PRIVACY_VERSION), ("{{FORM_NOTE}}", c["note"]), ("{{FORM}}", form)):
+        if body.count(mark) != (0 if ENQUIRY_ENDPOINT and mark == "{{FORM_NOTE}}" else 1):
+            raise ValueError(f"privacy policy {lang}: {mark}")
+        body = body.replace(mark, value)
+    return legal_page("privacy", lang, c["title"], c["desc"], body.rstrip())
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -1348,15 +976,17 @@ def not_found() -> str:
     <section class="section notfound">
       <div class="container narrow notfound__inner">
         <h1 class="h-lg">This page does not exist.</h1>
-        <p class="lede">It may have moved. Try the <a href="/">homepage</a> or our <a href="/en/products/">products</a>.</p>
+        <p class="lede">It may have moved or been retired. Try the <a href="/">homepage</a>, our <a href="/en/hardware/">hardware</a> or our <a href="/en/software/">software services</a>.</p>
         <h2 class="h-md" lang="de">Diese Seite gibt es nicht.</h2>
-        <p class="lede" lang="de">Vielleicht ist sie umgezogen. Zur <a href="/de/">Startseite</a> oder zu unseren <a href="/de/produkte/">Produkten</a>.</p>
+        <p class="lede" lang="de">Vielleicht ist sie umgezogen oder wurde eingestellt. Zur <a href="/de/">Startseite</a>, zu unserer <a href="/de/hardware/">Hardware</a> oder zu unseren <a href="/de/software/">Software-Leistungen</a>.</p>
+        <h2 class="h-md" lang="da">Siden findes ikke.</h2>
+        <p class="lede" lang="da">Måske er den flyttet eller nedlagt. Gå til <a href="/da/">forsiden</a>, vores <a href="/da/hardware/">hardware</a> eller vores <a href="/da/software/">softwareydelser</a>.</p>
       </div>
     </section>
   </main>
 '''
     return (head("en", "Page not found · Logical Knight", "This page does not exist.", "/404.html", None, "page-inner",
-                 robots="noindex") + header("en", None, "/", "/de/") + seal("en") + main + footer("en", "/", "/de/"))
+                 robots="noindex") + header("en", None, versions("home")) + seal("en") + main + footer("en", versions("home")))
 
 
 def redirect(target: str) -> str:
@@ -1376,12 +1006,10 @@ def redirect(target: str) -> str:
 
 def sitemap() -> str:
     urls = []
-    for en, de in ROUTES.values():
-        for p, other, lang, olang in ((en, de, "en", "de"), (de, en, "de", "en")):
-            urls.append(f'  <url><loc>{SITE}{p}</loc>'
-                        f'<xhtml:link rel="alternate" hreflang="{lang}" href="{SITE}{p}"/>'
-                        f'<xhtml:link rel="alternate" hreflang="{olang}" href="{SITE}{other}"/></url>')
-    urls += [f"  <url><loc>{SITE}{p}</loc></url>" for p in LEGAL.values()]
+    for key in ROUTES:
+        alt = "".join(f'<xhtml:link rel="alternate" hreflang="{l}" href="{SITE}{p}"/>' for l, p in versions(key).items())
+        alt += f'<xhtml:link rel="alternate" hreflang="x-default" href="{SITE}{path(key, "en")}"/>'
+        urls += [f"  <url><loc>{SITE}{p}</loc>{alt}</url>" for p in versions(key).values()]
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
             + "\n".join(urls) + "\n</urlset>\n")
@@ -1389,20 +1017,37 @@ def sitemap() -> str:
 
 # --------------------------------------------------------------------------------------------------------------------
 
-def outputs() -> dict[str, str]:
-    """Every generated file: path relative to the site root -> content."""
+for _name, _texts in {"UI": UI, "HOME": HOME, "HOME2": HOME2, "HARDWARE": HARDWARE, "CATALOGUE": CATALOGUE, "SOFTWARE": SOFTWARE,
+                      "COMPANY": COMPANY, "CONTACT": CONTACT, "GRADES_NOTE": GRADES_NOTE}.items():
+    _texts["da"] = getattr(da, _name)
+for _g, (_label, _text) in da.GRADES.items():
+    GRADES[_g][0]["da"], GRADES[_g][1]["da"] = _label, _text
+
+
+def outputs(listings: list[dict] | None = None, endpoint: str | None = None) -> dict[str, str]:
+    """Every generated file: path relative to the site root -> content. listings: catalogue entries from
+    erpnext_bridge.py (default: PUBLISHED_LISTINGS); endpoint: enquiry relay (default: ENQUIRY_ENDPOINT)."""
+    global LISTINGS, ENQUIRY_ENDPOINT
+    saved = LISTINGS, ENQUIRY_ENDPOINT
+    LISTINGS = LISTINGS if listings is None else listings
+    ENQUIRY_ENDPOINT = ENQUIRY_ENDPOINT if endpoint is None else endpoint
+    try:
+        return _outputs()
+    finally:
+        LISTINGS, ENQUIRY_ENDPOINT = saved
+
+
+def _outputs() -> dict[str, str]:
     out: dict[str, str] = {}
 
     def at(p: str, html: str) -> None:
         out[(p.strip("/") + "/index.html").lstrip("/")] = html
 
-    builders = {"home": home, "company": company, "products": products, "dw": data_workbench, "ippc": ippc,
-                "ippc_gs": ippc_getting_started, "bow": bow_making, "dw_shopify": dw_shopify, "contact": contact}
+    builders = {"home": home, "hardware": hardware, "catalogue": catalogue, "software": software, "company": company, "contact": contact,
+                 "imprint": imprint, "privacy": privacy}
     for key, build in builders.items():
-        for lang in ("en", "de"):
+        for lang in LANGS:
             at(path(key, lang), build(lang))
-    for name, p in LEGAL.items():
-        at(p, legal(name))
     for p, target in REDIRECTS.items():
         at(p, redirect(target))
     out["404.html"] = not_found()
@@ -1411,8 +1056,26 @@ def outputs() -> dict[str, str]:
 
 
 def main() -> None:
-    for rel, text in outputs().items():
-        p = ROOT / rel
+    import argparse
+    import json
+    a = argparse.ArgumentParser(description="Builds the site. Without options: the published pages, in place.")
+    a.add_argument("--listings", type=Path, help="approved ERPNext listings (JSON), see erpnext_bridge.py")
+    a.add_argument("--demo", action="store_true", help="demonstration listings (preview only, needs --out)")
+    a.add_argument("--endpoint", help="enquiry relay URL (preview only, needs --out)")
+    a.add_argument("--out", type=Path, help="write a complete preview copy of the site to this new directory")
+    o = a.parse_args()
+    if (o.demo or o.endpoint) and not o.out:
+        a.error("--demo and --endpoint are for previews: add --out DIR")
+    target = ROOT
+    if o.out:
+        import shutil
+        if o.out.exists():
+            a.error(f"{o.out} exists already")
+        shutil.copytree(ROOT, o.out, ignore=shutil.ignore_patterns(".git", ".github"))
+        target = o.out
+    listings = DEMO_LISTINGS if o.demo else json.loads(o.listings.read_text(encoding="utf-8")) if o.listings else None
+    for rel, text in outputs(listings, o.endpoint).items():
+        p = target / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text, encoding="utf-8", newline="\n")
         print("wrote", rel)

@@ -5,7 +5,7 @@
 (() => {
   "use strict";
   const target = document.currentScript?.getAttribute("data-target") || "";
-  const filter = window.gdUmamiBeforeSend?.approvedQuery;
+  const filter = window.lkUmamiBeforeSend?.approvedQuery;
   if (!/^\/[a-z0-9/-]*$/.test(target) || target.startsWith("//") || !filter) return;
   const query = filter(location.search);
   location.replace(target + (query ? "?" + query : ""));

@@ -1,6 +1,5 @@
-/* Logical Knight design tokens (P4). The single source of colour, type, space, radius, shadow and motion values for
-   Data Workbench, written to be reusable unchanged on logicalknight.com (see docs/brand.md). No external fonts or
-   assets: the type stack uses fonts already on the device. Contrast ratios are listed in docs/brand.md. */
+/* Logical Knight design tokens (P4). The single source of colour, type, space, radius, shadow and motion values. No external fonts or
+   assets: the type stack uses fonts already on the device. */
 :root {
   /* canvas and surfaces: 60-70% of what people see */
   --lk-white: #FFFFFF;

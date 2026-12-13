@@ -1,16 +1,6 @@
-// Copied unchanged from logicalknight/growth-desk deploy/website/umami-campaign.js (tested there).
-// Growth Desk: let only approved, non-sensitive campaign codes reach Umami (docs/ANALYTICS.md).
-//
-// Use with the pinned Umami v3.4.0 tracker's documented hooks, this file loaded first:
-//   <script defer src="/js/umami-campaign.js" data-utm-campaign="spring-pilot,ippc-demo"
-//           data-utm-source="linkedin,newsletter" data-utm-medium="social,email"></script>
-//   <script defer src="https://stats.example.com/script.js" data-website-id="..." data-exclude-search="true"
-//           data-exclude-hash="true" data-before-send="gdUmamiBeforeSend"></script>
-//
-// data-exclude-search strips the whole query first (so nothing leaks if this file fails to load). This hook then
-// writes back at most one value for each of utm_source / utm_medium / utm_campaign, and only a value listed on this
-// tag (1-40 characters of a-z 0-9 - _). Everything else in the address (e-mails, tokens, other parameters, free
-// text, form contents) is never sent. The same campaign list goes into Growth Desk's UMAMI_CAMPAIGN_CODES.
+// Lets only approved, non-sensitive campaign codes reach Umami. The tracker's data-exclude-search strips the whole query
+// first; this hook then writes back at most one value for each of utm_source, utm_medium and utm_campaign, and only a
+// value listed on this script's data-utm-* attributes (1-40 characters of a-z 0-9 - _). Nothing else is ever sent.
 (function () {
   "use strict";
   var me = document.currentScript;
@@ -32,7 +22,7 @@
     return out.toString();
   }
 
-  function gdUmamiBeforeSend(type, payload) {
+  function lkUmamiBeforeSend(type, payload) {
     if (!payload || typeof payload.url !== "string") return payload;
     try {
       var u = new URL(payload.url, location.href);
@@ -45,6 +35,6 @@
     return payload;
   }
 
-  gdUmamiBeforeSend.approvedQuery = approvedQuery; // used by umami-campaign.check.mjs
-  window.gdUmamiBeforeSend = gdUmamiBeforeSend;
+  lkUmamiBeforeSend.approvedQuery = approvedQuery; // used by redirect.js
+  window.lkUmamiBeforeSend = lkUmamiBeforeSend;
 })();

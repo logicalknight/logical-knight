@@ -1,11 +1,12 @@
 """Focused site tests (stdlib only): python .github/scripts/test_site.py
 
-Routes and EN/DE parity, the language switch, internal links and assets, the approved crest, the watermark, page
+Routes and language parity (EN, DE, DA), the company identity, the language switch, internal links and assets, the approved crest, the watermark, page
 metadata, forms, external links, and copy rules (brand name, no retired positioning, no hype words)."""
 
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import sys
 import unittest
@@ -17,7 +18,8 @@ import build_site as site  # noqa: E402
 
 ROOT = site.ROOT
 CREST_SHA256 = "eecf11b45128edef585e8aeeae73c20e3b85112d66a6991f0aafa7e03c839fde"
-ALLOWED_EMAILS = {"hello@logicalknight.com", "support@logicalknight.com", "mailbox@datenschutz.hamburg.de"}
+ALLOWED_EMAILS = {"hello@logicalknight.com", "support@logicalknight.com"}
+LANGS = tuple(site.LANGS)
 HYPE = ("leverage", "empower", "transformative", "cutting-edge", "next-generation", "ecosystem", "seamless",
         "innovative", "unlock", "revolution", "world-class", "best-in-class", "ai-powered", "synergy")
 STALE = ("Logical Knights", "Applied technology", "angewandte Technik", "Private development", "AI, automation",
@@ -30,13 +32,21 @@ class Doc(HTMLParser):
         self.tags: list[tuple[str, dict]] = []
         self.text: list[str] = []
         self._skip = 0
+        self._nav = 0                      # depth inside <header>/<nav>/<footer>: site navigation
 
     def handle_starttag(self, tag, attrs):
-        self.tags.append((tag, dict(attrs)))
+        a = dict(attrs)
+        if tag in ("header", "nav", "footer"):
+            self._nav += 1
+        if tag == "a" and self._nav:
+            a["_in_nav"] = True
+        self.tags.append((tag, a))
         if tag in ("script", "style", "title"):
             self._skip += 1
 
     def handle_endtag(self, tag):
+        if tag in ("header", "nav", "footer") and self._nav:
+            self._nav -= 1
         if tag in ("script", "style", "title") and self._skip:
             self._skip -= 1
 
@@ -51,6 +61,12 @@ class Doc(HTMLParser):
 def html_files() -> list[Path]:
     return sorted(p for p in ROOT.rglob("*.html")
                   if not any(part.startswith((".", "_")) or part in ("var", "node_modules") for part in p.relative_to(ROOT).parts))
+
+
+def parse_text(text: str) -> "Doc":
+    d = Doc()
+    d.feed(text)
+    return d
 
 
 def parse(p: Path) -> Doc:
@@ -84,31 +100,37 @@ class Build(unittest.TestCase):
             with self.subTest(rel):
                 self.assertEqual((ROOT / rel).read_text(encoding="utf-8"), text, "run build_site.py and commit")
 
-    def test_legal_text_is_wrapped_verbatim(self):
-        for name, p in site.LEGAL.items():
-            body = (site.LEGAL_SRC / f"{name}.html").read_text(encoding="utf-8").strip()
-            self.assertIn(body, page_file(p).read_text(encoding="utf-8"))
+    def test_privacy_policy_is_complete_in_every_language(self):
+        """Same sections in all three languages, every placeholder filled."""
+        counts = set()
+        for lang in LANGS:
+            text = page_file(site.path("privacy", lang)).read_text(encoding="utf-8")
+            self.assertNotIn("{{", text)
+            self.assertIn(site.PRIVACY_VERSION, text)
+            self.assertIn("datatilsynet.dk", text)
+            counts.add(len(re.findall(r"<h2", text)))
+        self.assertEqual(len(counts), 1, counts)
 
 
 class Routes(unittest.TestCase):
-    def test_every_route_exists_in_both_languages(self):
-        for key, (en, de) in site.ROUTES.items():
-            for lang, route in (("en", en), ("de", de)):
+    def test_every_route_exists_in_every_language(self):
+        for key in site.ROUTES:
+            for lang, route in site.versions(key).items():
                 with self.subTest(key=key, lang=lang):
                     f = page_file(route)
                     self.assertTrue(f.is_file(), route)
                     self.assertIn(f'<html lang="{lang}">', f.read_text(encoding="utf-8"))
 
     def test_hreflang_and_language_switch_point_to_the_same_page(self):
-        for key, (en, de) in site.ROUTES.items():
-            for lang, route, other, other_lang in (("en", en, de, "de"), ("de", de, en, "en")):
+        for key in site.ROUTES:
+            for lang, route in site.versions(key).items():
+                others = {l: p for l, p in site.versions(key).items() if l != lang}
                 with self.subTest(route):
                     doc = parse(page_file(route))
                     alts = {a.get("hreflang"): a.get("href") for a in doc.all("link") if a.get("rel") == "alternate"}
-                    self.assertEqual(alts.get(other_lang), site.SITE + other)
-                    self.assertEqual(alts.get(lang), site.SITE + route)
-                    switch = [a["href"] for a in doc.all("a") if "lang__item" in (a.get("class") or "")]
-                    self.assertTrue(switch and all(h == other for h in switch), switch)
+                    self.assertEqual(alts, {**{l: site.SITE + p for l, p in site.versions(key).items()}, "x-default": site.SITE + site.path(key, "en")})
+                    switch = [(a["hreflang"], a["href"]) for a in doc.all("a") if "lang__item" in (a.get("class") or "")]
+                    self.assertEqual(switch, list(others.items()) * 2)     # header and footer, same page each time
                     canon = [a["href"] for a in doc.all("link") if a.get("rel") == "canonical"]
                     self.assertEqual(canon, [site.SITE + route])
 
@@ -123,7 +145,7 @@ class Routes(unittest.TestCase):
 
     def test_old_addresses_keep_only_the_approved_campaign_codes(self):
         # the redirect page loads the campaign filter with exactly the analytics tag's list, then redirect.js
-        tag = parse(page_file("/en/ippc-ledger/")).all("script")
+        tag = parse(page_file("/en/contact/")).all("script")
         consent = next(t for t in tag if t.get("src") == "/assets/js/consent.js")
         for old, target in site.REDIRECTS.items():
             with self.subTest(old):
@@ -139,20 +161,90 @@ class Routes(unittest.TestCase):
 
     def test_sitemap_lists_every_page(self):
         sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
-        for en, de in site.ROUTES.values():
-            self.assertIn(f"<loc>{site.SITE}{en}</loc>", sm)
-            self.assertIn(f"<loc>{site.SITE}{de}</loc>", sm)
-        for p in site.LEGAL.values():
-            self.assertIn(f"<loc>{site.SITE}{p}</loc>", sm)
+        for key in site.ROUTES:       # every page
+            for p in site.versions(key).values():
+                self.assertIn(f"<loc>{site.SITE}{p}</loc>", sm)
         for old in site.REDIRECTS:
             self.assertNotIn(f"<loc>{site.SITE}{old}</loc>", sm)
 
-    def test_navigation_reaches_company_products_and_contact(self):
-        for lang in ("en", "de"):
-            hrefs = {a.get("href") for a in parse(page_file(site.path("home", lang))).all("a")}
-            for key in ("company", "products", "contact", "ippc", "dw"):
-                self.assertIn(site.path(key, lang), hrefs, (lang, key))
-            self.assertIn("/impressum/" if lang == "de" else "/impressum/#legal-notice", hrefs)
+
+    def test_grades_are_marked_provisional(self):
+        self.assertTrue(site.GRADES_PROVISIONAL)
+        for lang in LANGS:
+            for key in ("hardware", "catalogue"):
+                self.assertIn(site.GRADES_NOTE[lang], page_file(site.path(key, lang)).read_text(encoding="utf-8"), (lang, key))
+
+    def test_catalogue_shows_no_prices_no_stock_and_labels_demo_data(self):
+        """Catalogue with listings (demonstration build, in memory; the published pages are checked below)."""
+        price = re.compile(r"(€|EUR|\bUSD\b|\$\s?\d|\d+[.,]\d{2}\s*(€|EUR))")
+        demo = site.outputs(site.DEMO_LISTINGS)
+        for lang in LANGS:
+            for key in ("hardware", "catalogue", "home"):
+                text = " ".join(parse(page_file(site.path(key, lang))).text)
+                self.assertIsNone(price.search(text), (lang, key))
+            html = demo[site.path("catalogue", lang).strip("/") + "/index.html"]
+            cat = parse_text(html)
+            self.assertIsNone(price.search(" ".join(cat.text)))
+            self.assertIn(site.CATALOGUE[lang]["demo"], html)
+            listings = [a for t, a in cat.tags if t == "li" and "listing" in (a.get("class") or "").split()]
+            self.assertEqual(len(listings), len(site.DEMO_LISTINGS))
+            for a in listings:
+                self.assertTrue(a["data-code"].startswith("DEMO-"))
+            self.assertNotRegex(html.lower(), r"warrant|garanti|gewährleistung|in stock|auf lager|på lager|lieferzeit|leveringstid|delivery within")
+            self.assertTrue(all(a.get("data-grades") is None for a in listings))   # no per-listing condition claims
+            for item in site.DEMO_LISTINGS:   # technical data shown for every listing
+                self.assertIn({"en": item["tech"][0][0], "de": item["tech"][0][1], "da": site.da.TECH_LABELS[item["tech"][0][0]]}[lang], html)
+            form = next(a for t, a in cat.tags if t == "form" and "quote" in (a.get("class") or "").split())
+            self.assertEqual(form.get("data-endpoint"), site.ENQUIRY_ENDPOINT)
+            self.assertIn('name="website"', html)        # honeypot present
+            self.assertNotRegex(html, r"(?i)api[_-]?key|api[_-]?secret|password|bearer |authorization")
+
+    def test_published_pages_carry_no_demo_listings(self):
+        """Without approved listings the catalogue page offers the categories and a free-text request, nothing else."""
+        self.assertEqual([x for x in site.PUBLISHED_LISTINGS if x.get("demo")], [])
+        for f in html_files():
+            text = f.read_text(encoding="utf-8")
+            for bad in ('data-code="DEMO-', site.CATALOGUE["en"]["demo"], site.CATALOGUE["de"]["demo"], site.CATALOGUE["da"]["demo"], "tag--demo"):
+                self.assertNotIn(bad, text, str(f))
+        if site.PUBLISHED_LISTINGS:
+            return
+        for li, lang in enumerate(LANGS):
+            html = page_file(site.path("catalogue", lang)).read_text(encoding="utf-8")
+            for names in site.CATEGORIES.values():
+                self.assertIn(f'data-category-name="{names[li]}"', html)
+            self.assertNotIn('class="filters', html)
+            self.assertNotIn(site.HARDWARE[lang]["cta1"], page_file(site.path("home", lang)).read_text(encoding="utf-8"))
+
+    def test_enquiry_endpoint_mode_is_complete(self):
+        """Both forms post to the relay only when the endpoint is set, and then the privacy policy says so."""
+        ep = "https://enquiry.example/v1/enquiry"
+        off, on = site.outputs(endpoint=""), site.outputs(endpoint=ep)
+        for lang, key, division in [(l, k, d) for l in LANGS for k, d in (("contact", "compose"), ("catalogue", "quote"))]:
+            rel = site.path(key, lang).strip("/") + "/index.html"
+            self.assertNotIn(ep, off[rel])
+            doc = parse_text(on[rel])
+            form = next(a for t, a in doc.tags if t == "form" and division in (a.get("class") or "").split())
+            self.assertEqual(form.get("data-endpoint"), ep)
+            fields = {a.get("name"): a for a in doc.all("input") + doc.all("textarea")}
+            for name in ("company", "email"):
+                self.assertIn("required", fields[name], (rel, name))
+            self.assertIn("website", fields)                       # honeypot
+            self.assertIn("{ref}", on[rel])
+            self.assertIn(f'data-lang="{lang}"', on[rel])          # ERPNext gets the customer's language
+        for lang, anchor in (("de", "formular"), ("en", "forms"), ("da", "formularer")):
+            policy = site.path("privacy", lang).strip("/") + "/index.html"
+            self.assertNotIn(f'id="{anchor}"', off[policy])
+            self.assertIn(f'id="{anchor}"', on[policy])
+            self.assertIn(site.PRIVACY[lang]["note"].strip(), off[policy])
+            self.assertNotIn(site.PRIVACY[lang]["note"].strip(), on[policy])
+        self.assertEqual(site.ENQUIRY_ENDPOINT, "")               # committed state: not switched on without approval
+
+    def test_no_commercial_secrets_in_published_pages(self):
+        for f in html_files():
+            rel = f.relative_to(ROOT).as_posix()
+            if not any(k in rel for k in ("hardware", "software/", "kontakt", "contact")) and rel not in ("index.html", "de/index.html", "da/index.html"):
+                continue
+            self.assertNotRegex(f.read_text(encoding="utf-8"), r"(?i)einkaufspreis|purchase price|\bsupplier|\blieferant|\bmarge\b|profit margin|price list|preisliste|\bleverandør|indkøbspris|\bavance\b|dækningsbidrag|prisliste", rel)
 
 
 class Links(unittest.TestCase):
@@ -235,7 +327,8 @@ class Crest(unittest.TestCase):
 
     def test_seal_inscriptions(self):
         words = {"en": ("WE BUILD WITH CARE", "SIMPLE SOFTWARE", "REAL PROBLEMS", "CLEAR SYSTEMS"),
-                 "de": ("MIT SORGFALT GEBAUT", "EINFACHE SOFTWARE", "ECHTE PROBLEME", "KLARE SYSTEME")}
+                 "de": ("MIT SORGFALT GEBAUT", "EINFACHE SOFTWARE", "ECHTE PROBLEME", "KLARE SYSTEME"),
+                 "da": ("BYGGET MED OMHU", "ENKEL SOFTWARE", "RIGTIGE PROBLEMER", "KLARE SYSTEMER")}
         for f in CONTENT:
             text = f.read_text(encoding="utf-8")
             lang = re.search(r'<html lang="(\w+)">', text).group(1)
@@ -301,39 +394,195 @@ class Pages(unittest.TestCase):
                 for field in doc.all(tag):
                     self.assertIn(field.get("id"), labels, (f, field))
 
-    def test_status_badges_only_where_verified(self):
-        for lang, statuses in (("en", {"Pilot phase", "Free Early Access"}), ("de", {"Pilotphase", "Kostenloser Vorabzugang"})):
-            self.assertEqual({p["status"] for p in site.PRODUCTS[lang]}, statuses)
-            self.assertEqual([p["name"] for p in site.PRODUCTS[lang]], ["IPPC Ledger", "Data Workbench"])
 
-    def test_data_workbench_targets(self):
-        for lang in ("en", "de"):
-            hrefs = {a.get("href") for a in parse(page_file(site.path("dw", lang))).all("a")}
-            self.assertIn("https://workbench.logicalknight.com/early-access", hrefs)
-            self.assertIn("https://workbench.logicalknight.com/login", hrefs)
+class Commercial(unittest.TestCase):
+    """The site offers two things: refurbished hardware for businesses and software to order. Former standalone products
+    are retired: their pages, pictures and documents are gone (an old address answers with the 404 page)."""
 
-    def test_german_data_workbench_page_explains_english_interface(self):
-        self.assertIn("nur auf Englisch", page_file("/de/data-workbench/").read_text(encoding="utf-8"))
+    RETIRED = re.compile(r"shopify|data.?workbench|logical knight workbench|ippc|ispm|growth.?desk|bow.?making|bogenbau|buemager|early access|"
+                         r"vorabzugang|tidlig adgang|\bpilot|matrixify|timber|fernambuk", re.I)
+    OLD = ("en/products", "de/produkte", "da/produkter", "en/data-workbench", "de/data-workbench", "da/data-workbench", "en/ippc-ledger",
+           "de/ippc-ledger", "da/ippc-ledger", "ippc-ledger", "legal", "assets/docs", "assets/media", "assets/img/ippc", "assets/img/bow")
 
+    def published(self):
+        return [p for p in ROOT.rglob("*") if p.is_file() and not any(x.startswith(".") for x in p.relative_to(ROOT).parts)]
 
-class ProductOverview(unittest.TestCase):
-    """The owner replaced the public example-export ZIP with one product-overview PDF per language."""
+    def test_no_retired_product_in_any_published_file(self):
+        for f in self.published():
+            rel = f.relative_to(ROOT).as_posix()
+            with self.subTest(rel):
+                self.assertIsNone(self.RETIRED.search(rel))
+                if f.suffix != ".png":
+                    self.assertIsNone(self.RETIRED.search(f.read_text(encoding="utf-8")))
 
-    def test_no_public_export_archive(self):
-        self.assertEqual(list(ROOT.glob("assets/**/*.zip")), [])
+    def test_no_retired_product_in_the_source_of_the_pages(self):
+        for f in [*(ROOT / ".github/scripts").glob("*.py"), *(ROOT / ".github/site").rglob("*.html"), *(ROOT / ".github/docs").glob("*.md")]:
+            if f.name not in ("test_site.py", "company-site.md"):
+                with self.subTest(f.name):
+                    self.assertIsNone(self.RETIRED.search(f.read_text(encoding="utf-8")))
+
+    def test_old_pages_are_removed_not_hidden(self):
+        for old in self.OLD:
+            self.assertFalse([p for p in (ROOT / old).rglob("*") if p.is_file()], old)
+
+    def test_only_expected_files_are_published(self):
+        """No downloads, archives, videos or stray files: pages, the crest, scripts, styles and the standard root files."""
+        for f in self.published():
+            rel = f.relative_to(ROOT).as_posix()
+            self.assertRegex(rel, r"^((.+/)?index\.html|404\.html|CNAME|robots\.txt|sitemap\.xml|assets/(css/[\w-]+\.css|js/[\w-]+\.js|img/logical-knight-logo\.png))$")
+
+    def test_no_link_into_the_applications(self):
         for f in html_files():
-            with self.subTest(str(f.relative_to(ROOT))):
-                self.assertNotRegex(f.read_text(encoding="utf-8"), r'href="[^"]+\.zip"|assets/samples/')
+            for a in parse(f).all("a"):
+                self.assertNotRegex(a.get("href") or "", r"//(app|workbench|staff|stats)\.logicalknight\.com", str(f))
 
-    def test_each_language_links_its_one_overview_pdf(self):
-        for lang, other in (("de", "en"), ("en", "de")):
-            text = page_file(f"/{lang}/ippc-ledger/").read_text(encoding="utf-8")
-            own, foreign = site.OVERVIEW[lang], site.OVERVIEW[other]
-            with self.subTest(lang):
-                self.assertEqual(text.count(f'href="{own}" type="application/pdf"'), 2)  # hero and closing
-                self.assertNotIn(foreign, text)
-                pdf = (ROOT / own.lstrip("/")).read_bytes()
-                self.assertTrue(pdf.startswith(b"%PDF-") and len(pdf) < 1_000_000)
+    def test_two_divisions_with_the_agreed_offer(self):
+        for lang in LANGS:
+            hrefs = {a.get("href") for a in parse(page_file(site.path("home", lang))).all("a")}
+            for key in ("hardware", "catalogue", "software", "company", "contact", "imprint", "privacy"):
+                self.assertIn(site.path(key, lang), hrefs, (lang, key))
+            self.assertEqual(len(site.SOFTWARE[lang]["services"]), 7)
+            text = " ".join(parse(page_file(site.path("software", lang))).text)
+            for title, _ in site.SOFTWARE[lang]["services"]:
+                self.assertIn(title, text)
+        self.assertEqual(list(site.CATEGORIES), ["iphones", "samsung_smartphones", "laptops", "desktops", "tablets", "monitors", "accessories"])
+
+    def test_no_amounts_of_money_on_any_page(self):
+        for f in html_files():
+            self.assertNotRegex(" ".join(parse(f).text), r"(€|£|\$|\bEUR|\bDKK|\bUSD)\s*\d|\d\s*(€|£|EUR\b|DKK\b|USD\b|kr\.)", str(f))
+
+    def test_existing_users_keep_their_privacy_information(self):
+        for lang, anchor in (("en", "applications"), ("de", "anwendungen"), ("da", "programmer")):
+            html = page_file(site.path("privacy", lang)).read_text(encoding="utf-8")
+            self.assertIn(f'<h2 id="{anchor}">5. ', html)
+            for fact in ("app.logicalknight.com", "workbench.logicalknight.com", "Hetzner", "Brevo", "Render Services"):
+                self.assertIn(fact, html, lang)
+
+    def test_not_found_page_leads_to_both_divisions_in_every_language(self):
+        hrefs = {a.get("href") for a in parse(ROOT / "404.html").all("a")}
+        for lang in LANGS:
+            self.assertLessEqual({site.path(k, lang) for k in ("home", "hardware", "software")}, hrefs)
+
+    def test_contact_form_asks_for_project_requirements_and_result(self):
+        for lang in LANGS:
+            names = {a.get("name") for t, a in parse(page_file(site.path("contact", lang))).tags if t in ("input", "textarea")}
+            self.assertLessEqual({"name", "company", "problem", "outcome"}, names)
+
+
+class Identity(unittest.TestCase):
+    """Registered company, CVR number and management, in all three languages (company_identity.py)."""
+
+    def test_cvr_number_on_every_page_with_a_link_to_the_register(self):
+        for f in CONTENT:
+            with self.subTest(str(f.relative_to(ROOT))):
+                text = f.read_text(encoding="utf-8")
+                footer = text[text.index('<footer class="site-footer"'):]
+                self.assertIn("46989988", footer)
+                self.assertIn('href="https://datacvr.virk.dk/enhed/virksomhed/46989988"', footer)
+
+    def test_cvr_number_in_the_text_of_the_company_contact_and_legal_pages(self):
+        for lang in LANGS:
+            for key in ("company", "contact", "imprint", "privacy"):
+                with self.subTest(key=key, lang=lang):
+                    text = page_file(site.path(key, lang)).read_text(encoding="utf-8")
+                    self.assertIn("46989988", text[text.index("<main"):text.index("</main>")])
+
+    def test_owner_and_title_in_every_language(self):
+        titles = {"en": "Owner &amp; CEO", "de": "Inhaberin", "da": "Indehaver og direktør"}
+        for lang in LANGS:
+            for key in ("company", "imprint"):
+                text = page_file(site.path(key, lang)).read_text(encoding="utf-8")
+                self.assertRegex(text, re.escape(titles[lang]) + r"</dt><dd><span[^>]*>Cecilie Wraae King</span>", (lang, key))
+            self.assertIn("Cecilie Wraae King", page_file(site.path("privacy", lang)).read_text(encoding="utf-8"))
+
+    def test_registration_certificate(self):
+        """Legal form, address, start date and VAT number as on the certificate; private data from it nowhere."""
+        facts = {"en": ("Sole proprietorship", "14 December 2026", "Denmark"), "de": ("Einzelunternehmen", "14. Dezember 2026", "Dänemark"),
+                 "da": ("Enkeltmandsvirksomhed", "14. december 2026", "Danmark")}
+        for lang, words in facts.items():
+            for key in ("imprint", "company"):
+                html = page_file(site.path(key, lang)).read_text(encoding="utf-8")
+                for w in (*words, "Alsgade 10, 1. tv, 6400 Sønderborg", "DK46989988"):
+                    self.assertIn(w, html, (lang, key))
+        for f in html_files():
+            self.assertNotRegex(f.read_text(encoding="utf-8"), r"\b\d{6}-\d{4}\b|@gmail\.|\bCPR\b", str(f))
+
+    def test_structured_data(self):
+        for lang in LANGS:
+            for key in ("home", "company", "contact", "imprint"):
+                text = page_file(site.path(key, lang)).read_text(encoding="utf-8")
+                found = re.findall(r'<script type="application/ld\+json">(.*?)</script>', text)
+                self.assertEqual(len(found), 1, (lang, key))
+                d = json.loads(found[0])
+                self.assertEqual((d["name"], d["identifier"]["value"], d["address"]["addressCountry"], d["employee"]["name"]),
+                                 ("Logical Knight", "46989988", "DK", "Cecilie Wraae King"))
+
+    def test_former_identity_is_gone(self):
+        """Former owner, former address and any claim to another legal form: nowhere in what is published or in its source."""
+        former = re.compile(r"Leo\s+King|Große Holl|22115|Hamburg", re.I)
+        form = re.compile(r"Logical Knight(?:</span>)?\s*(?:UG|GmbH|ApS|A/S|IVS)\b|haftungsbeschränkt|registered German|deutsche UG")
+        files = [p for p in ROOT.rglob("*") if p.suffix in (".html", ".js", ".css", ".xml", ".txt", ".md") and ".git" not in p.relative_to(ROOT).parts]
+        files += [p for p in (ROOT / ".github/scripts").glob("*.py") if p.name != "test_site.py"]
+        for f in files:
+            text = f.read_text(encoding="utf-8")
+            with self.subTest(str(f.relative_to(ROOT))):
+                self.assertIsNone(former.search(text))
+                if f.suffix == ".html":
+                    self.assertIsNone(form.search(text))
+
+
+class Danish(unittest.TestCase):
+    def test_every_text_exists_in_danish(self):
+        """Same keys and list lengths as English, and no English sentence left over."""
+        same = []
+
+        def compare(en, da, where):
+            if isinstance(en, dict):
+                self.assertEqual(set(en), set(da), where)
+                for k in en:
+                    compare(en[k], da[k], f"{where}/{k}")
+            elif isinstance(en, (list, tuple)):
+                self.assertEqual(len(en), len(da), where)
+                for i, (x, y) in enumerate(zip(en, da)):
+                    compare(x, y, f"{where}/{i}")
+            elif isinstance(en, str):
+                self.assertTrue(da.strip() or not en.strip(), where)
+                if en == da and len(en.split()) > 3 and "href" not in en and ".csv" not in en:
+                    same.append(where)
+        for name in ("UI", "HOME", "HOME2", "HARDWARE", "CATALOGUE", "SOFTWARE", "COMPANY", "CONTACT", "IMPRINT", "PRIVACY"):
+            table = getattr(site, name)
+            compare(table["en"], table["da"], name)
+        self.assertEqual(same, [])
+
+    def test_danish_pages_stay_danish(self):
+        """Links on Danish pages lead to Danish pages (except the language switch and the applications)."""
+        foreign = {p for k in site.ROUTES for l, p in site.versions(k).items() if l != "da"} | set(site.REDIRECTS)
+        for key in site.ROUTES:
+            for a in parse(page_file(site.path(key, "da"))).all("a"):
+                if not a.get("hreflang"):
+                    self.assertNotIn((a.get("href") or "").split("#")[0].split("?")[0], foreign, (key, a))
+
+    def test_links_keep_the_language_on_every_page(self):
+        for lang in LANGS:
+            foreign = {p for k in site.ROUTES for l, p in site.versions(k).items() if l != lang}
+            for key in site.ROUTES:
+                for a in parse(page_file(site.path(key, lang))).all("a"):
+                    if not a.get("hreflang"):
+                        self.assertNotIn((a.get("href") or "").split("#")[0].split("?")[0], foreign, (lang, key, a))
+
+    def test_danish_preference_is_only_read_on_the_homepage(self):
+        for f in CONTENT:
+            self.assertEqual("/assets/js/language.js" in f.read_text(encoding="utf-8"), f == ROOT / "index.html", str(f))
+        js = (ROOT / "assets/js/language.js").read_text(encoding="utf-8")
+        for bad in ("localStorage", "cookie", "fetch(", "sendBeacon"):
+            self.assertNotIn(bad, js)
+
+    def test_consent_and_error_texts(self):
+        js = (ROOT / "assets/js/consent.js").read_text(encoding="utf-8")
+        self.assertIn("Tillad statistik", js)
+        self.assertIn('privacy: "/da/privatlivspolitik/#statistik"', js)
+        self.assertIn("Siden findes ikke.", (ROOT / "404.html").read_text(encoding="utf-8"))
+
 
 class Copy(unittest.TestCase):
     def test_no_stale_positioning_or_old_assets(self):
@@ -344,28 +593,9 @@ class Copy(unittest.TestCase):
                 with self.subTest(file=str(f.relative_to(ROOT)), term=term):
                     self.assertNotIn(term, text)
 
-    def test_bow_page_is_a_pilot_module_page_without_price_or_claims(self):
-        """The bow-making module page (published 28 Oct 2026): pilot status only, never generally available, no price,
-        it says what the module does not do, and it is linked from the IPPC Ledger page, not shown as a product."""
-        sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
-        for lang, p in zip(("en", "de"), site.ROUTES["bow"]):
-            html = (ROOT / p.strip("/") / "index.html").read_text(encoding="utf-8")
-            text = " ".join(parse(ROOT / p.strip("/") / "index.html").text)
-            self.assertNotIn("noindex", html)
-            self.assertIn(p, sitemap)
-            self.assertNotRegex(text, r"(€|EUR|\d+[.,]\d{2}\s*(€|EUR)|per month|pro Monat|im Monat)")
-            self.assertRegex(text, r"(does not certify lawful origin|bestätigt weder die rechtmäßige Herkunft)")
-            self.assertRegex(text, r"(not generally available|allgemein verfügbar ist es nicht)")
-            self.assertNotRegex(text.lower(), r"(now available|jetzt verfügbar|certified|zertifiziert)")
-            ippc = (ROOT / site.ROUTES["ippc"][0 if lang == "en" else 1].strip("/") / "index.html").read_text(encoding="utf-8")
-            self.assertIn(f'href="{p}"', ippc)
-            products = (ROOT / site.ROUTES["products"][0 if lang == "en" else 1].strip("/") / "index.html").read_text(encoding="utf-8")
-            self.assertNotIn(f'href="{p}"', products)  # a module page, not a product card
 
     def test_no_hype_words_in_visible_text(self):
         for f in CONTENT:
-            if f.parent.name in ("impressum", "datenschutz"):
-                continue
             words = " ".join(parse(f).text).lower()
             for w in HYPE:
                 with self.subTest(file=str(f.relative_to(ROOT)), word=w):
@@ -380,19 +610,14 @@ class Copy(unittest.TestCase):
     def test_no_founder_marketing(self):
         terms = re.compile(r"founder|gründer|inhabergeführt|run by its founder|one-man", re.I)
         for f in CONTENT:
-            if f.parent.name in ("impressum", "datenschutz"):
-                continue
             with self.subTest(str(f.relative_to(ROOT))):
                 self.assertIsNone(terms.search(f.read_text(encoding="utf-8")))
 
-    def test_postal_address_only_in_legal_pages(self):
-        street = "Große Holl 32"
-        for route in site.LEGAL.values():
-            with self.subTest(route):
-                self.assertIn(street, page_file(route).read_text(encoding="utf-8"))
-        for route in site.ROUTES["contact"]:
-            with self.subTest(route):
-                self.assertNotIn(street, page_file(route).read_text(encoding="utf-8"))
+    def test_registered_address_is_on_the_legal_pages(self):
+        for lang in LANGS:
+            for key in ("imprint", "privacy", "company"):
+                with self.subTest(key=key, lang=lang):
+                    self.assertIn(site.identity.address_line(lang), page_file(site.path(key, lang)).read_text(encoding="utf-8"))
 
     def test_no_secrets_or_tracking(self):
         pattern = re.compile(r"(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}|googletagmanager|google-analytics|"
@@ -429,7 +654,7 @@ class Analytics(unittest.TestCase):
     def test_consent_script_strips_and_gates(self):
         js = (ROOT / "assets/js/consent.js").read_text(encoding="utf-8")
         for needle in ('"exclude-search": "true"', '"exclude-hash": "true"', '"do-not-track": "true"',
-                       '"before-send": "gdConsentBeforeSend"', "MAX_AGE_DAYS = 365"):
+                       '"before-send": "lkConsentBeforeSend"', "MAX_AGE_DAYS = 365"):
             self.assertIn(needle, js)
         self.assertNotIn("identify", js)
 

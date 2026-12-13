@@ -1,6 +1,6 @@
 """Site checks (stdlib only): python .github/scripts/check_site.py  -> exit 1 on any finding.
 
-1. Brand translation: every *visible* occurrence of "Logical Knight", "IPPC Ledger" and "Data Workbench" in page text is inside an
+1. Brand translation: every *visible* occurrence of "Logical Knight" in page text is inside an
    element with translate="no" (and class "notranslate", which some translators use instead). Head metadata, scripts,
    styles and attribute values are not text a translator can be told to skip, so they are not checked.
 2. The rest of the site stays translatable: no page-wide opt-out (<meta name="google" content="notranslate">, or
@@ -25,7 +25,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BRANDS = ("Logical Knight", "IPPC Ledger", "Data Workbench")
+BRANDS = ("Logical Knight",)
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 NOT_TEXT = {"head", "script", "style", "title", "noscript", "template", "svg"}
 PRIVATE_NAME_HASHES = {
