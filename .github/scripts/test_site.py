@@ -455,8 +455,14 @@ class Commercial(unittest.TestCase):
         for lang, anchor in (("en", "applications"), ("de", "anwendungen"), ("da", "programmer")):
             html = page_file(site.path("privacy", lang)).read_text(encoding="utf-8")
             self.assertIn(f'<h2 id="{anchor}">5. ', html)
-            for fact in ("app.logicalknight.com", "workbench.logicalknight.com", "Hetzner", "Brevo", "Render Services"):
+            for fact in ("app.logicalknight.com", "workbench.logicalknight.com", "Hetzner", "Brevo", "Render Services", "3 January 2027" if lang == "en" else "2027"):
                 self.assertIn(fact, html, lang)
+            text = re.sub(r"\s+", " ", html)                     # discontinued, only encrypted backups, real rotation
+            for fact in {"en": ("discontinued on 14 December 2026", "only in encrypted backups", "14 most recent backups and one per month for 12 months"),
+                         "de": ("am 14. Dezember 2026 eingestellt", "nur in verschlüsselten Sicherungen", "die 14 neuesten Sicherungen und zwölf Monate lang eine je Monat"),
+                         "da": ("nedlagt 14. december 2026", "kun i krypterede sikkerhedskopier", "de 14 nyeste kopier og en pr. måned i 12 måneder")}[lang]:
+                self.assertIn(fact, text, lang)
+            self.assertNotIn("35 ", re.search(r"5\. .*?6\. ", text).group(0), lang)
 
     def test_not_found_page_leads_to_both_divisions_in_every_language(self):
         hrefs = {a.get("href") for a in parse(ROOT / "404.html").all("a")}
