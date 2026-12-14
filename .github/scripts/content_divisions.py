@@ -310,7 +310,7 @@ SOFTWARE = {
 # Optional enquiry endpoint: the relay in front of ERPNext (logicalknight-erp/relay, POST /v1/enquiry). Both forms
 # (hardware quotation, software contact) use it. Empty = the request opens the visitor's e-mail app. Setting it also adds
 # section 4b to the privacy policy. Set only after the relay is live and the owner approved both.
-ENQUIRY_ENDPOINT = ""
+ENQUIRY_ENDPOINT = "https://enquiry.logicalknight.com/v1/enquiry"
 
 HOME2 = {
     "en": {

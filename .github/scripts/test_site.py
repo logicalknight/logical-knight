@@ -237,7 +237,7 @@ class Routes(unittest.TestCase):
             self.assertIn(f'id="{anchor}"', on[policy])
             self.assertIn(site.PRIVACY[lang]["note"].strip(), off[policy])
             self.assertNotIn(site.PRIVACY[lang]["note"].strip(), on[policy])
-        self.assertEqual(site.ENQUIRY_ENDPOINT, "")               # committed state: not switched on without approval
+        self.assertEqual(site.ENQUIRY_ENDPOINT, "https://enquiry.logicalknight.com/v1/enquiry")   # live since 14 Dec 2026, owner approved
 
     def test_no_commercial_secrets_in_published_pages(self):
         for f in html_files():

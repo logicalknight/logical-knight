@@ -80,18 +80,18 @@
         <div class="contact__form">
           <h2 id="quote-title" class="h-md">Your quotation request</h2>
           <p class="nojs-only">To request a quotation, write to us at <a href="mailto:hello@logicalknight.com">hello@logicalknight.com</a>.</p>
-          <form class="quote js-only" data-endpoint="" novalidate>
+          <form class="quote js-only" data-endpoint="https://enquiry.logicalknight.com/v1/enquiry" novalidate>
 
             <div class="field"><label for="r-company">Company</label><input id="r-company" name="company" type="text" autocomplete="organization" maxlength="160" required></div>
             <div class="field"><label for="r-name">Your name <span class="field__opt">(optional)</span></label><input id="r-name" name="name" type="text" autocomplete="name" maxlength="120"></div>
-            <div class="field"><label for="r-email">E-mail <span class="field__opt">(optional)</span></label><input id="r-email" name="email" type="email" autocomplete="email" maxlength="254"></div>
+            <div class="field"><label for="r-email">E-mail</label><input id="r-email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
             <div class="field"><label for="r-phone">Phone <span class="field__opt">(optional)</span></label><input id="r-phone" name="phone" type="tel" autocomplete="tel" maxlength="40"></div>
             <div class="field field--hp" aria-hidden="true"><label for="r-website">Leave this field empty</label><input id="r-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
             <div class="field"><label for="r-country">Delivery country <span class="field__opt">(optional)</span></label><input id="r-country" name="country" type="text" autocomplete="country-name" maxlength="80"></div>
             <div class="field"><label for="r-message">What do you need?</label><textarea id="r-message" name="message" rows="6" maxlength="1500" required aria-describedby="r-message-hint"></textarea><p class="field__hint" id="r-message-hint">For example: 20 laptops with 14-inch display, 16 GB memory and German keyboard, grade A or B.</p></div>
             <p class="field__error" role="alert" hidden></p>
-            <p><button class="btn btn--primary" type="submit" data-umami-event="quote_compose_click">Open in my e-mail app</button></p>
-            <p class="field__hint">This opens your e-mail app with your request filled in. Nothing is sent from this page; it reaches us only when you press send there.</p>
+            <p><button class="btn btn--primary" type="submit" data-umami-event="quote_compose_click">Send request</button></p>
+            <p class="field__hint">Your request goes to our team, not to a public list. We reply with a written quotation by e-mail. Nothing is ordered.</p>
             <p class="compose__sent" role="status" hidden>Your e-mail app should open now. If it does not, write to us directly at <a href="mailto:hello@logicalknight.com">hello@logicalknight.com</a>.</p>
           </form>
         </div>

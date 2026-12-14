@@ -80,18 +80,18 @@
         <div class="contact__form">
           <h2 id="quote-title" class="h-md">Jeres forespørgsel</h2>
           <p class="nojs-only">Bed om et tilbud ved at skrive til os på <a href="mailto:hello@logicalknight.com">hello@logicalknight.com</a>.</p>
-          <form class="quote js-only" data-endpoint="" novalidate>
+          <form class="quote js-only" data-endpoint="https://enquiry.logicalknight.com/v1/enquiry" novalidate>
 
             <div class="field"><label for="r-company">Virksomhed</label><input id="r-company" name="company" type="text" autocomplete="organization" maxlength="160" required></div>
             <div class="field"><label for="r-name">Navn <span class="field__opt">(valgfrit)</span></label><input id="r-name" name="name" type="text" autocomplete="name" maxlength="120"></div>
-            <div class="field"><label for="r-email">E-mail <span class="field__opt">(valgfrit)</span></label><input id="r-email" name="email" type="email" autocomplete="email" maxlength="254"></div>
+            <div class="field"><label for="r-email">E-mail</label><input id="r-email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
             <div class="field"><label for="r-phone">Telefon <span class="field__opt">(valgfrit)</span></label><input id="r-phone" name="phone" type="tel" autocomplete="tel" maxlength="40"></div>
             <div class="field field--hp" aria-hidden="true"><label for="r-website">Lad dette felt være tomt</label><input id="r-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
             <div class="field"><label for="r-country">Leveringsland <span class="field__opt">(valgfrit)</span></label><input id="r-country" name="country" type="text" autocomplete="country-name" maxlength="80"></div>
             <div class="field"><label for="r-message">Hvad har I brug for?</label><textarea id="r-message" name="message" rows="6" maxlength="1500" required aria-describedby="r-message-hint"></textarea><p class="field__hint" id="r-message-hint">For eksempel: 20 bærbare computere med 14-tommer skærm, 16 GB RAM og dansk tastatur, stand A eller B.</p></div>
             <p class="field__error" role="alert" hidden></p>
-            <p><button class="btn btn--primary" type="submit" data-umami-event="quote_compose_click">Åbn i mit e-mailprogram</button></p>
-            <p class="field__hint">Dit e-mailprogram åbner med forespørgslen udfyldt. Der sendes intet fra denne side; vi modtager den først, når du trykker send i e-mailprogrammet.</p>
+            <p><button class="btn btn--primary" type="submit" data-umami-event="quote_compose_click">Send forespørgsel</button></p>
+            <p class="field__hint">Forespørgslen går direkte til os og bliver ikke offentliggjort. Vi svarer med et skriftligt tilbud på e-mail. Der bliver ikke bestilt noget.</p>
             <p class="compose__sent" role="status" hidden>Dit e-mailprogram burde åbne nu. Hvis det ikke sker, så skriv direkte til os på <a href="mailto:hello@logicalknight.com">hello@logicalknight.com</a>.</p>
           </form>
         </div>

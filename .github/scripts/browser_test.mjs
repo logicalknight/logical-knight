@@ -1,5 +1,5 @@
 // Headless Edge test over the DevTools protocol. Needs three local previews, see .github/docs/company-site.md:
-//   8766 demonstration listings, 8767 the published pages, 8768 the published pages with the enquiry endpoint on.
+//   8766 demonstration listings, 8767 the published pages without endpoint (e-mail mode), 8768 the published pages with the enquiry endpoint on.
 // Node >= 22, no dependencies: node .github/scripts/browser_test.mjs <output dir for screenshots>
 import { spawn } from "node:child_process";
 import { writeFileSync, mkdirSync } from "node:fs";

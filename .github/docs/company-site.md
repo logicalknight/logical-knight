@@ -110,10 +110,10 @@ python .github/scripts/test_site.py      # routes, parity, links, crest, seal, m
 python .github/scripts/check_site.py     # translation protection, retired names, owner markers (--live: app links)
 python .github/scripts/preview.py        # local preview at http://127.0.0.1:8766/ (--root DIR: a preview copy)
 # browser test (Edge, Node 22+): three previews, then the test
-python .github/scripts/build_site.py --demo --out DEMO
+python .github/scripts/build_site.py --demo --endpoint "" --out DEMO     # no endpoint: tests never reach the live service
 python .github/scripts/build_site.py --endpoint http://127.0.0.1:8095/v1/enquiry --out EP
 python .github/scripts/preview.py --port 8766 --root DEMO
-python .github/scripts/preview.py --port 8767
+python .github/scripts/build_site.py --endpoint "" --out MAIL; python .github/scripts/preview.py --port 8767 --root MAIL
 python .github/scripts/preview.py --port 8768 --root EP
 node .github/scripts/browser_test.mjs SCREENSHOT_DIR
 ```

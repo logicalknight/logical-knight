@@ -80,18 +80,18 @@
         <div class="contact__form">
           <h2 id="quote-title" class="h-md">Ihre Angebotsanfrage</h2>
           <p class="nojs-only">Für ein Angebot schreiben Sie uns an <a href="mailto:hello@logicalknight.com">hello@logicalknight.com</a>.</p>
-          <form class="quote js-only" data-endpoint="" novalidate>
+          <form class="quote js-only" data-endpoint="https://enquiry.logicalknight.com/v1/enquiry" novalidate>
 
             <div class="field"><label for="r-company">Unternehmen</label><input id="r-company" name="company" type="text" autocomplete="organization" maxlength="160" required></div>
             <div class="field"><label for="r-name">Ihr Name <span class="field__opt">(optional)</span></label><input id="r-name" name="name" type="text" autocomplete="name" maxlength="120"></div>
-            <div class="field"><label for="r-email">E-Mail <span class="field__opt">(optional)</span></label><input id="r-email" name="email" type="email" autocomplete="email" maxlength="254"></div>
+            <div class="field"><label for="r-email">E-Mail</label><input id="r-email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
             <div class="field"><label for="r-phone">Telefon <span class="field__opt">(optional)</span></label><input id="r-phone" name="phone" type="tel" autocomplete="tel" maxlength="40"></div>
             <div class="field field--hp" aria-hidden="true"><label for="r-website">Dieses Feld bitte leer lassen</label><input id="r-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
             <div class="field"><label for="r-country">Lieferland <span class="field__opt">(optional)</span></label><input id="r-country" name="country" type="text" autocomplete="country-name" maxlength="80"></div>
             <div class="field"><label for="r-message">Was brauchen Sie?</label><textarea id="r-message" name="message" rows="6" maxlength="1500" required aria-describedby="r-message-hint"></textarea><p class="field__hint" id="r-message-hint">Zum Beispiel: 20 Laptops mit 14-Zoll-Display, 16 GB Arbeitsspeicher und deutscher Tastatur, Klasse A oder B.</p></div>
             <p class="field__error" role="alert" hidden></p>
-            <p><button class="btn btn--primary" type="submit" data-umami-event="quote_compose_click">In meinem E-Mail-Programm öffnen</button></p>
-            <p class="field__hint">Damit öffnet sich Ihr E-Mail-Programm mit Ihrer Anfrage. Von dieser Seite wird nichts gesendet; die Anfrage erreicht uns erst, wenn Sie dort auf Senden klicken.</p>
+            <p><button class="btn btn--primary" type="submit" data-umami-event="quote_compose_click">Anfrage senden</button></p>
+            <p class="field__hint">Ihre Anfrage geht an unser Team, nicht an eine öffentliche Liste. Sie erhalten ein schriftliches Angebot per E-Mail. Bestellt wird nichts.</p>
             <p class="compose__sent" role="status" hidden>Ihr E-Mail-Programm sollte sich jetzt öffnen. Falls nicht, schreiben Sie uns direkt an <a href="mailto:hello@logicalknight.com">hello@logicalknight.com</a>.</p>
           </form>
         </div>

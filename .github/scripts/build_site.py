@@ -28,7 +28,7 @@ LISTINGS = PUBLISHED_LISTINGS   # outputs() switches this and ENQUIRY_ENDPOINT f
 SITE = "https://logicalknight.com"
 LANGS = {"en": "English", "de": "Deutsch", "da": "Dansk"}   # order of the language switch and of every (en, de, da) tuple
 LOCALES = {"en": "en_GB", "de": "de_DE", "da": "da_DK"}
-PRIVACY_VERSION = "2026-12-13.3"
+PRIVACY_VERSION = "2026-12-14.1"
 LEGAL_SRC = ROOT / ".github" / "site" / "legal"
 
 # The approved Logical Knight crest, byte-for-byte as supplied (138 x 134 px, transparent PNG). Never edited, resized

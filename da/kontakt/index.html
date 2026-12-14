@@ -74,15 +74,17 @@
         <div class="contact__form">
           <h2 id="form-title" class="h-md">Beskriv projektet</h2>
           <p class="nojs-only">Skriv til os på <a href="mailto:hello@logicalknight.com">hello@logicalknight.com</a>.</p>
-          <form class="compose js-only" data-to="hello@logicalknight.com" data-subject="Softwareprojekt" data-subject-from="fra" data-err-problem="Beskriv venligst kort jeres projekt." data-label-name="Navn" data-label-company="Virksomhed" data-label-problem="Projekt og krav" data-label-outcome="Ønsket resultat" novalidate>
+          <form class="compose js-only" data-to="hello@logicalknight.com" data-subject="Softwareprojekt" data-subject-from="fra" data-err-problem="Beskriv venligst kort jeres projekt." data-label-name="Navn" data-label-company="Virksomhed" data-label-problem="Projekt og krav" data-label-outcome="Ønsket resultat" data-endpoint="https://enquiry.logicalknight.com/v1/enquiry" data-lang="da" data-err-company="Skriv venligst virksomhedens navn." data-err-email="Skriv venligst en gyldig e-mailadresse, så vi kan sende tilbuddet." data-err-send="Forespørgslen kunne ikke sendes. Dit e-mailprogram åbner med forespørgslen i stedet." data-ok="Tak. Vi har modtaget din besked med referencen {ref}. Vi svarer på e-mail." data-sending="Sender…" novalidate>
             <div class="field">
               <label for="f-name">Navn <span class="field__opt">(valgfrit)</span></label>
               <input id="f-name" name="name" type="text" autocomplete="name" maxlength="120">
             </div>
             <div class="field">
-              <label for="f-company">Virksomhed <span class="field__opt">(valgfrit)</span></label>
-              <input id="f-company" name="company" type="text" autocomplete="organization" maxlength="160">
+              <label for="f-company">Virksomhed</label>
+              <input id="f-company" name="company" type="text" autocomplete="organization" maxlength="160" required>
             </div>
+            <div class="field"><label for="f-email">E-mail</label><input id="f-email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
+            <div class="field field--hp" aria-hidden="true"><label for="f-website">Lad dette felt være tomt</label><input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
             <div class="field">
               <label for="f-problem">Jeres projekt og krav</label>
               <textarea id="f-problem" name="problem" rows="6" required maxlength="1350" aria-describedby="f-problem-hint"></textarea>
@@ -93,8 +95,8 @@
               <textarea id="f-outcome" name="outcome" rows="3" maxlength="450"></textarea>
             </div>
             <p class="field__error" role="alert" hidden></p>
-            <p><button class="btn btn--primary" type="submit" data-umami-event="contact_compose_click">Åbn i mit e-mailprogram</button></p>
-            <p class="field__hint">Dit e-mailprogram åbner med beskeden udfyldt. Der sendes intet fra denne side; vi modtager den først, når du trykker send i e-mailprogrammet. Vi svarer til den adresse, du skriver fra.</p>
+            <p><button class="btn btn--primary" type="submit" data-umami-event="contact_compose_click">Send forespørgsel</button></p>
+            <p class="field__hint">Beskeden går direkte til os. Vi svarer på e-mail.</p>
             <p class="compose__sent" role="status" hidden>Dit e-mailprogram burde åbne nu. Hvis det ikke sker, så skriv direkte til os på <a href="mailto:hello@logicalknight.com">hello@logicalknight.com</a>.</p>
           </form>
         </div>
