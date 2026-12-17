@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_site as site  # noqa: E402
+import privacy_guard  # noqa: E402
 
 ROOT = site.ROOT
 CREST_SHA256 = "31adb6cacaa43d002d21247e381c2bf7aa515a8065375668392ae12a7ff3a87b"   # logical-knight.webp, brand update 2026-12-17
@@ -536,16 +537,25 @@ class Identity(unittest.TestCase):
 
     def test_former_identity_is_gone(self):
         """Former owner, former address and any claim to another legal form: nowhere in what is published or in its source."""
-        former = re.compile(r"Leo\s+King|Große Holl|22115|Hamburg", re.I)
         form = re.compile(r"Logical Knight(?:</span>)?\s*(?:UG|GmbH|ApS|A/S|IVS)\b|haftungsbeschränkt|registered German|deutsche UG")
         files = [p for p in ROOT.rglob("*") if p.suffix in (".html", ".js", ".css", ".xml", ".txt", ".md") and ".git" not in p.relative_to(ROOT).parts]
-        files += [p for p in (ROOT / ".github/scripts").glob("*.py") if p.name != "test_site.py"]
+        files += list((ROOT / ".github/scripts").glob("*.py"))
         for f in files:
             text = f.read_text(encoding="utf-8")
             with self.subTest(str(f.relative_to(ROOT))):
-                self.assertIsNone(former.search(text))
+                self.assertEqual(privacy_guard.protected_hits(text), 0)
                 if f.suffix == ".html":
                     self.assertIsNone(form.search(text))
+
+
+class Publishing(unittest.TestCase):
+    def test_no_ai_credits_stock_phrases_or_em_dashes_on_any_page(self):
+        for f in html_files():
+            with self.subTest(str(f.relative_to(ROOT))):
+                self.assertEqual(privacy_guard.findings(f.read_text(encoding="utf-8")), [])
+
+    def test_guard_detects_what_it_protects(self):
+        self.assertGreater(len(privacy_guard.findings("Made with " + "ChatGPT \U0001F916, a seamless experience \u2014 yes")), 2)
 
 
 class Danish(unittest.TestCase):
