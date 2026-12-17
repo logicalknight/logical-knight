@@ -30,21 +30,20 @@ UI = {
     "rights": "Alle rettigheder forbeholdes.", "privacy_settings": "Privatlivsindstillinger", "footer_label": "Sidefod",
 }
 
-SEAL_TEXT = "BYGGET MED OMHU • ENKEL SOFTWARE • RIGTIGE PROBLEMER • KLARE SYSTEMER •"
 
 
 HOME2 = {
-    "title": "Logical Knight: istandsat hardware og praktisk software til virksomheder",
-    "desc": "Logical Knight leverer istandsat hardware til virksomheder og udvikler praktisk software: skræddersyet udvikling, automatisering, AI og dataanalyse.",
-    "h1": "Istandsat hardware.<br>Praktisk software.",
-    "lede": "Logical Knight udstyrer virksomheder med kontrolleret, istandsat hardware, der er inddelt efter stand, og udvikler software, der fjerner langsomt og besværligt arbejde.",
-    "divisions_h": "To områder, samme omhu.",
-    "hw_h": "Hardware", "hw": "Istandsatte iPhones, Samsung-smartphones, bærbare og stationære computere, tablets, skærme og IT-tilbehør til virksomheder. Alle forespørgsler besvares med et skriftligt tilbud.",
+    "title": "Logical Knight | Brugt IT og skræddersyet software",
+    "desc": "Vi finder brugte computere, telefoner og andet udstyr til virksomheder. Vi udvikler også software til blandt andet lagerstyring og reparationer.",
+    "h1": "Brugt IT og skræddersyet software",
+    "lede": "Vi finder brugte computere, telefoner og andet udstyr til virksomheder. Vi udvikler også software til blandt andet lagerstyring og reparationer.",
+    "divisions_h": "Hvad har I brug for?",
+    "hw_h": "Hardware", "hw": "Leder I efter ti ens bærbare? Skriv gerne model, RAM og diskstørrelse. Finder vi et billigere alternativ, viser vi det separat.",
     "hw_cta1": "Se kataloget", "hw_cta2": "Om vores hardware",
-    "sw_h": "Software", "sw": "Skræddersyet software, automatisering, AI-løsninger, dataanalyse, systemintegration og forretningssystemer til små og voksende virksomheder.",
+    "sw_h": "Software", "sw": "Kopierer I ordrer fra mails til et regneark hver morgen? Vis os et eksempel, så kan vi sammen se på, hvilke trin der kan automatiseres.",
     "sw_cta1": "Vores softwareydelser", "sw_cta2": "Fortæl os om projektet",
-    "quote_h": "Fra forespørgsel til tilbud.",
-    "quote_lede": "Ingen indkøbskurv og ingen skjulte priser på hjemmesiden. I fortæller, hvad I har brug for, og vi svarer med et skriftligt tilbud.",
+    "quote_h": "Sådan får I et tilbud",
+    "quote_lede": "Start med model og antal. Vi undersøger, hvad der er tilgængeligt, før I beslutter jer.",
 }
 
 # Only the parts of the former homepage that are still used (steps and the company band).
@@ -53,19 +52,17 @@ HOME = {
               ("Byg", "Vi bygger den mindste version, der virkelig hjælper. Intet ekstra."),
               ("Test", "Rigtige brugere prøver den med rigtigt arbejde. Det er her, vi lærer mest."),
               ("Forbedr", "Vi retter det, der er uklart, beholder det, der virker, og bygger videre derfra.")],
-    "company_h": "Lille virksomhed. Stor omhu.",
-    "company": ["Logical Knight er en lille, fokuseret virksomhed. Vi arbejder som et lille team, træffer beslutninger tæt på arbejdet og kommer hurtigt fra en god idé til en version, der virker.",
-                "At arbejde hurtigt er ikke det samme som at skynde sig. Vi tester det, vi bygger, og går op i detaljerne.",
-                "Vi bygger ikke software, fordi det lyder imponerende. Vi bygger den, fordi nogen har brug for den."],
+    "company_h": "Hvem står bag Logical Knight?",
+    "company": ["Vi er en lille virksomhed i Danmark. Skriv direkte til os, hvis I har spørgsmål til et tilbud eller et softwareprojekt."],
     "company_cta": "Mere om virksomheden",
 }
 
 HARDWARE = {
     "title": "Istandsat hardware til virksomheder · Logical Knight",
-    "desc": "Istandsatte iPhones, Samsung-smartphones, bærbare og stationære computere, tablets, skærme og IT-tilbehør til virksomheder. Bed om et tilbud på de modeller, den stand og de antal, I har brug for.",
+    "desc": "Er en bestemt model vigtigst, eller har I en fast pris pr. enhed i tankerne? Skriv, hvor mange I skal bruge, og hvilke brugsspor I kan acceptere.",
     "eyebrow": "Hardware",
-    "h1": "Istandsat hardware til virksomheder.",
-    "lede": "iPhones, Samsung-smartphones, bærbare og stationære computere, tablets, skærme og IT-tilbehør, inddelt efter stand. Fortæl os, hvilke modeller og antal I har brug for, så sender vi et skriftligt tilbud.",
+    "h1": "Brugt IT til virksomheder",
+    "lede": "Er en bestemt model vigtigst, eller har I en fast pris pr. enhed i tankerne? Skriv, hvor mange I skal bruge, og hvilke brugsspor I kan acceptere.",
     "cta1": "Se kataloget", "cta2": "Få et tilbud",
     "how0_nolist": "Fortæl os, hvilke modeller I har brug for, eller beskriv, hvad udstyret skal bruges til.",
     "cats_h": "Det leverer vi",
@@ -114,9 +111,9 @@ CATALOGUE = {
     "grades_h": "Stand, I kan bede om",
     "nolist": {
         "title": "Få et tilbud på istandsat hardware · Logical Knight",
-        "desc": "Bed om et tilbud på istandsatte iPhones, Samsung-smartphones, bærbare og stationære computere, tablets, skærme og IT-tilbehør. Oplys modeller, stand og antal.",
-        "eyebrow": "Forespørgsel på hardware", "h1": "Fortæl os, hvilken hardware I har brug for.",
-        "lede": "Vælg en kategori, eller beskriv jeres behov: modeller, antal og den stand, I foretrækker. Vi svarer med et skriftligt tilbud.",
+        "desc": "Skriv for eksempel, at I søger ti HP EliteBook 840 G8 med 16 GB RAM og opladere. Fortæl os gerne, om andre modeller også kan bruges.",
+        "eyebrow": "Forespørgsel på hardware", "h1": "Få et tilbud på udstyr",
+        "lede": "Skriv for eksempel, at I søger ti HP EliteBook 840 G8 med 16 GB RAM og opladere. Fortæl os gerne, om andre modeller også kan bruges.",
         "cats_h": "Vælg en kategori", "message": "Hvad har I brug for?",
         "message_hint": "For eksempel: 20 bærbare computere med 14-tommer skærm, 16 GB RAM og dansk tastatur, stand A eller B.",
         "err_items": "Beskriv venligst kort, hvad I har brug for.",
@@ -125,10 +122,10 @@ CATALOGUE = {
 
 SOFTWARE = {
     "title": "Softwareudvikling, automatisering, AI og dataanalyse · Logical Knight",
-    "desc": "Logical Knight udvikler skræddersyet software til virksomheder, automatiserer gentaget arbejde, bruger AI, hvor det hjælper, forbinder systemer og gør spredte data til klare rapporter.",
+    "desc": "Forestil jer, at I scanner et serienummer én gang, og det så står på både reparationssedlen og pakkelisten. Det er den slags opgaver, vi udvikler software til.",
     "eyebrow": "Software",
-    "h1": "Software til det arbejde, der sinker jer.",
-    "lede": "Vi udvikler software efter jeres krav: skræddersyede programmer, automatisering af gentaget arbejde, AI, hvor det faktisk hjælper, og data, I kan stole på.",
+    "h1": "Software til jeres arbejdsgange",
+    "lede": "Forestil jer, at I scanner et serienummer én gang, og det så står på både reparationssedlen og pakkelisten. Det er den slags opgaver, vi udvikler software til.",
     "cta1": "Fortæl os om projektet", "cta2": "Sådan arbejder vi",
     "services_h": "Det gør vi",
     "services": [
@@ -148,10 +145,10 @@ SOFTWARE = {
 
 COMPANY = {
     "title": "Virksomheden · Logical Knight",
-    "desc": "Hvem Logical Knight er, hvorfor virksomheden findes, og hvordan den udvikler fokuseret software til virkelige problemer i virksomheder.",
+    "desc": "Vi hjælper virksomheder med at købe brugt IT og udvikler værktøjer til det daglige arbejde. I kan bruge os til begge dele eller bare det ene.",
     "eyebrow": "Virksomheden",
-    "h1": "En lille virksomhed til rigtigt arbejde.",
-    "lede": "Logical Knight leverer istandsat hardware til virksomheder og udvikler praktisk software til små og voksende virksomheder. Vi finder virkelige problemer og løser dem med omhu.",
+    "h1": "Om Logical Knight",
+    "lede": "Vi hjælper virksomheder med at købe brugt IT og udvikler værktøjer til det daglige arbejde. I kan bruge os til begge dele eller bare det ene.",
     "why_h": "Derfor findes vi",
     "why": ["Meget vigtigt arbejde foregår stadig i regneark, e-mails og folks hukommelse. Stor software er ofte for bred, for dyr eller for svær at tilpasse til én bestemt opgave. Så ender folk med at arbejde uden om deres værktøjer i stedet for med dem.",
             "Vi mener, der er plads til software, der gør én ting godt, forklarer sig selv og er ærlig om, hvad den kan og ikke kan."],
@@ -177,10 +174,10 @@ COMPANY = {
 
 CONTACT = {
     "title": "Fortæl os om jeres projekt · Logical Knight",
-    "desc": "Beskriv jeres softwareprojekt for Logical Knight: hvad I har brug for, jeres krav og det resultat, I ønsker. Eller skriv til hello@logicalknight.com.",
+    "desc": "Beskriv en opgave fra hverdagen. Hvad gør I manuelt, og hvor opstår fejlene? Undlad personlige kundeoplysninger.",
     "eyebrow": "Kontakt",
-    "h1": "Fortæl os om jeres projekt.",
-    "lede": "Vi udvikler software efter jeres krav. Beskriv projektet, hvad softwaren skal kunne, og hvad der skal være bedre bagefter. Nogle få sætninger er nok til at begynde med.",
+    "h1": "Hvad vil I gerne ændre?",
+    "lede": "Beskriv en opgave fra hverdagen. Hvad gør I manuelt, og hvor opstår fejlene? Undlad personlige kundeoplysninger.",
     "form_h": "Beskriv projektet",
     "name": "Navn", "company": "Virksomhed", "optional": "valgfrit",
     "problem": "Jeres projekt og krav",

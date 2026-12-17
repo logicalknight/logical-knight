@@ -22,10 +22,8 @@ CATEGORIES = {
     "accessories": ("IT accessories", "IT-Zubehör", "IT-tilbehør"),
 }
 
-# Condition grades the customer can ask for. Draft wording (appearance only); the owner confirms the final definitions
-# before publication. Which grade is actually available is confirmed in the written quotation, never on the website.
-# PROVISIONAL until the owner confirms the definitions against the grading standards of the suppliers actually used
-# (Phase 5 checklist, section 8). While True, every grade list on the site carries GRADES_NOTE. Set to False only then.
+# Condition grades (appearance only). Provisional until the owner confirms them against the suppliers' grading
+# standards; while True, every grade list carries GRADES_NOTE. The grade of an order is stated in the quotation.
 GRADES_PROVISIONAL = True
 GRADES_NOTE = {
     "en": "Provisional definitions, subject to change. The grade that applies to your order is always stated in the written quotation.",
@@ -134,10 +132,10 @@ for _l in DEMO_LISTINGS:
 HARDWARE = {
     "en": {
         "title": "Refurbished business hardware · Logical Knight",
-        "desc": "Refurbished iPhones, Samsung smartphones, laptops, desktops, tablets, monitors and IT accessories for businesses. Request a quotation with the models, condition and quantities you need.",
+        "desc": "What matters most to you, a particular model or a price per unit? Tell us how many you need and whether you can accept cosmetic wear.",
         "eyebrow": "Hardware",
-        "h1": "Refurbished hardware for businesses.",
-        "lede": "iPhones, Samsung smartphones, laptops, desktops, tablets, monitors and IT accessories, graded by condition. Tell us the models and quantities you need and we send you a written quotation.",
+        "h1": "Buying refurbished equipment",
+        "lede": "What matters most to you, a particular model or a price per unit? Tell us how many you need and whether you can accept cosmetic wear.",
         "cta1": "Browse the catalogue", "cta2": "Request a quotation",
         "how0_nolist": "Tell us the models you need, or describe the job they have to do.",
         "cats_h": "What we supply",
@@ -155,10 +153,10 @@ HARDWARE = {
     },
     "de": {
         "title": "Generalüberholte Hardware für Unternehmen · Logical Knight",
-        "desc": "Generalüberholte iPhones, Samsung-Smartphones, Laptops, Desktop-PCs, Tablets, Monitore und IT-Zubehör für Unternehmen. Fordern Sie ein Angebot mit Modellen, Zustand und Stückzahlen an.",
+        "desc": "Brauchen Sie ein bestimmtes Modell oder zählt vor allem der Stückpreis? Sagen Sie uns, wie viele Geräte Sie suchen und welche Gebrauchsspuren für Sie in Ordnung sind.",
         "eyebrow": "Hardware",
-        "h1": "Generalüberholte Hardware für Unternehmen.",
-        "lede": "iPhones, Samsung-Smartphones, Laptops, Desktop-PCs, Tablets, Monitore und IT-Zubehör, nach Zustand eingestuft. Nennen Sie uns Modelle und Stückzahlen, und Sie erhalten ein schriftliches Angebot.",
+        "h1": "Gebrauchte IT für Unternehmen",
+        "lede": "Brauchen Sie ein bestimmtes Modell oder zählt vor allem der Stückpreis? Sagen Sie uns, wie viele Geräte Sie suchen und welche Gebrauchsspuren für Sie in Ordnung sind.",
         "cta1": "Katalog ansehen", "cta2": "Angebot anfordern",
         "how0_nolist": "Nennen Sie uns die Modelle, oder beschreiben Sie, wofür Sie die Geräte brauchen.",
         "cats_h": "Was wir liefern",
@@ -210,9 +208,9 @@ CATALOGUE = {
         # while no approved listings are published
         "nolist": {
             "title": "Request refurbished hardware · Logical Knight",
-            "desc": "Request a quotation for refurbished iPhones, Samsung smartphones, laptops, desktops, tablets, monitors and IT accessories. Tell us models, condition and quantities.",
-            "eyebrow": "Hardware request", "h1": "Tell us the hardware you need.",
-            "lede": "Choose a category or describe what you need: models, quantities and the condition you prefer. We reply with a written quotation.",
+            "desc": "For example, you could ask for ten HP EliteBook 840 G8 laptops with 16 GB of RAM and chargers. If another model would work, let us know.",
+            "eyebrow": "Hardware request", "h1": "Request a hardware quote",
+            "lede": "For example, you could ask for ten HP EliteBook 840 G8 laptops with 16 GB of RAM and chargers. If another model would work, let us know.",
             "cats_h": "Choose a category", "message": "What do you need?",
             "message_hint": "For example: 20 laptops with 14-inch display, 16 GB memory and German keyboard, grade A or B.",
             "err_items": "Please describe briefly what you need.",
@@ -250,9 +248,9 @@ CATALOGUE = {
         "grades_h": "Zustandsklassen zur Auswahl",
         "nolist": {
             "title": "Generalüberholte Hardware anfragen · Logical Knight",
-            "desc": "Angebot für generalüberholte iPhones, Samsung-Smartphones, Laptops, Desktop-PCs, Tablets, Monitore und IT-Zubehör anfordern. Nennen Sie Modelle, Zustand und Stückzahlen.",
-            "eyebrow": "Hardware-Anfrage", "h1": "Sagen Sie uns, welche Hardware Sie brauchen.",
-            "lede": "Wählen Sie eine Kategorie oder beschreiben Sie Ihren Bedarf: Modelle, Stückzahlen und gewünschter Zustand. Sie erhalten ein schriftliches Angebot.",
+            "desc": "Zum Beispiel zehn HP EliteBook 840 G8 mit 16 GB RAM und Netzteilen. Falls auch andere Modelle infrage kommen, schreiben Sie es dazu.",
+            "eyebrow": "Hardware-Anfrage", "h1": "Angebot anfordern",
+            "lede": "Zum Beispiel zehn HP EliteBook 840 G8 mit 16 GB RAM und Netzteilen. Falls auch andere Modelle infrage kommen, schreiben Sie es dazu.",
             "cats_h": "Kategorie wählen", "message": "Was brauchen Sie?",
             "message_hint": "Zum Beispiel: 20 Laptops mit 14-Zoll-Display, 16 GB Arbeitsspeicher und deutscher Tastatur, Klasse A oder B.",
             "err_items": "Bitte beschreiben Sie kurz, was Sie brauchen.",
@@ -263,10 +261,10 @@ CATALOGUE = {
 SOFTWARE = {
     "en": {
         "title": "Software development, automation, AI and data analytics · Logical Knight",
-        "desc": "Logical Knight builds custom business software, automates repetitive work, adds AI where it helps, connects systems and turns scattered data into clear reports.",
+        "desc": "Imagine scanning a serial number once and having it appear on the repair record and the packing list. That’s the kind of everyday task we build software for.",
         "eyebrow": "Software",
-        "h1": "Software for the work that slows you down.",
-        "lede": "We build software to your requirements: custom applications, automation of repetitive work, AI where it actually helps, and data you can rely on.",
+        "h1": "Software built around your work",
+        "lede": "Imagine scanning a serial number once and having it appear on the repair record and the packing list. That’s the kind of everyday task we build software for.",
         "cta1": "Describe your project", "cta2": "How we work",
         "services_h": "What we do",
         "services": [
@@ -285,10 +283,10 @@ SOFTWARE = {
     },
     "de": {
         "title": "Softwareentwicklung, Automatisierung, KI und Datenanalyse · Logical Knight",
-        "desc": "Logical Knight entwickelt individuelle Unternehmenssoftware, automatisiert wiederkehrende Arbeit, setzt KI dort ein, wo sie hilft, und macht aus verstreuten Daten klare Auswertungen.",
+        "desc": "Sie scannen eine Seriennummer einmal und sie erscheint auf dem Reparaturauftrag und der Packliste. Für solche Aufgaben entwickeln wir Software.",
         "eyebrow": "Software",
-        "h1": "Software für die Arbeit, die Sie aufhält.",
-        "lede": "Wir entwickeln Software nach Ihren Anforderungen: individuelle Anwendungen, Automatisierung wiederkehrender Arbeit, KI dort, wo sie wirklich hilft, und Daten, auf die Sie sich verlassen können.",
+        "h1": "Software für Ihre Arbeitsabläufe",
+        "lede": "Sie scannen eine Seriennummer einmal und sie erscheint auf dem Reparaturauftrag und der Packliste. Für solche Aufgaben entwickeln wir Software.",
         "cta1": "Projekt beschreiben", "cta2": "So arbeiten wir",
         "services_h": "Was wir machen",
         "services": [
@@ -314,29 +312,29 @@ ENQUIRY_ENDPOINT = "https://enquiry.logicalknight.com/v1/enquiry"
 
 HOME2 = {
     "en": {
-        "title": "Logical Knight: refurbished business hardware and practical software",
-        "desc": "Logical Knight supplies refurbished business hardware and builds practical software: custom development, automation, AI and data analytics.",
-        "h1": "Refurbished hardware.<br>Practical software.",
-        "lede": "Logical Knight equips businesses with checked, graded refurbished hardware and builds software that takes slow, messy work off their hands.",
-        "divisions_h": "Two divisions, one standard of care.",
-        "hw_h": "Hardware", "hw": "Refurbished iPhones, Samsung smartphones, laptops, desktops, tablets, monitors and IT accessories for businesses, with a written quotation for every request.",
+        "title": "Logical Knight | Refurbished IT and custom software",
+        "desc": "We source laptops, phones and other equipment for businesses. We also build software for jobs like tracking repairs and checking stock.",
+        "h1": "Refurbished IT and custom software",
+        "lede": "We source laptops, phones and other equipment for businesses. We also build software for jobs like tracking repairs and checking stock.",
+        "divisions_h": "Where can we help?",
+        "hw_h": "Hardware", "hw": "Looking for ten matching laptops? Tell us the model, memory and storage you need. If we find a cheaper alternative, we’ll list it separately.",
         "hw_cta1": "Browse the catalogue", "hw_cta2": "About our hardware",
-        "sw_h": "Software", "sw": "Software built to your requirements: custom applications, process automation, data analytics, AI solutions, system integration and business management systems.",
+        "sw_h": "Software", "sw": "If someone on your team copies order details from emails into a spreadsheet every morning, show us one example. We can work out which steps to automate.",
         "sw_cta1": "Our software services", "sw_cta2": "Describe your project",
-        "quote_h": "From request to quotation.",
-        "quote_lede": "No checkout and no hidden prices on the website. You tell us what you need; we answer with a written quotation.",
+        "quote_h": "How to get a hardware quote",
+        "quote_lede": "Start with a model and a quantity. We’ll check what’s available before you decide.",
     },
     "de": {
-        "title": "Logical Knight: generalüberholte Hardware und praktische Software für Unternehmen",
-        "desc": "Logical Knight liefert generalüberholte Hardware für Unternehmen und entwickelt praktische Software: individuelle Entwicklung, Automatisierung, KI und Datenanalyse.",
-        "h1": "Generalüberholte Hardware.<br>Praktische Software.",
-        "lede": "Logical Knight stattet Unternehmen mit geprüfter, nach Zustand eingestufter Hardware aus und entwickelt Software, die langsame, mühsame Arbeit abnimmt.",
-        "divisions_h": "Zwei Bereiche, ein Anspruch an Sorgfalt.",
-        "hw_h": "Hardware", "hw": "Generalüberholte iPhones, Samsung-Smartphones, Laptops, Desktop-PCs, Tablets, Monitore und IT-Zubehör für Unternehmen, mit schriftlichem Angebot zu jeder Anfrage.",
+        "title": "Logical Knight | IT aus zweiter Hand und individuelle Software",
+        "desc": "Wir beschaffen gebrauchte Laptops, Smartphones und weitere Geräte für Unternehmen. Außerdem entwickeln wir Software, etwa für die Reparaturverwaltung oder den Lagerbestand.",
+        "h1": "IT aus zweiter Hand und individuelle Software",
+        "lede": "Wir beschaffen gebrauchte Laptops, Smartphones und weitere Geräte für Unternehmen. Außerdem entwickeln wir Software, etwa für die Reparaturverwaltung oder den Lagerbestand.",
+        "divisions_h": "Wobei können wir helfen?",
+        "hw_h": "Hardware", "hw": "Sie suchen zehn baugleiche Laptops? Nennen Sie uns Modell, Arbeitsspeicher und SSD-Größe. Günstigere Alternativen führen wir getrennt auf.",
         "hw_cta1": "Katalog ansehen", "hw_cta2": "Mehr zur Hardware",
-        "sw_h": "Software", "sw": "Software nach Ihren Anforderungen: individuelle Anwendungen, Automatisierung von Geschäftsprozessen, Datenanalyse, KI-Lösungen, Systemintegration und Unternehmenssysteme.",
+        "sw_h": "Software", "sw": "Überträgt Ihr Team jeden Morgen Bestelldaten aus E-Mails in eine Tabelle? An einem Beispiel können wir gemeinsam prüfen, welche Schritte sich automatisieren lassen.",
         "sw_cta1": "Unsere Software-Leistungen", "sw_cta2": "Projekt beschreiben",
-        "quote_h": "Von der Anfrage zum Angebot.",
-        "quote_lede": "Kein Warenkorb und keine versteckten Preise auf der Website. Sie sagen uns, was Sie brauchen; wir antworten mit einem schriftlichen Angebot.",
+        "quote_h": "So erhalten Sie ein Angebot",
+        "quote_lede": "Für den Anfang reichen Modell und Stückzahl. Wir prüfen, welche Geräte verfügbar sind.",
     },
 }

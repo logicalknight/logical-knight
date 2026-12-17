@@ -266,6 +266,22 @@ b = await post("/en/hardware/catalogue/", "const g=document.querySelector('form.
 ok("quotation endpoint: free-text Hardware enquiry", !!b && b.division === "Hardware" && b.items.length === 0 && b.message === "20 laptops, 14 inch");
 ok("quotation endpoint: reference shown", await ev("document.querySelector('.compose__sent').textContent.includes('W-TEST0002')"));
 
+// Brand update 2026-12-17: the approved logo is shown whole, unaltered and in proportion on phone and desktop.
+const logoCheck = `(() => { const bad = []; const imgs = [...document.querySelectorAll('img')].filter(i => i.offsetParent);
+  for (const i of imgs) { const r = i.getBoundingClientRect(); const cs = getComputedStyle(i);
+    if (!i.complete || i.naturalWidth !== 1584 || i.naturalHeight !== 1446) bad.push('not loaded ' + i.className);
+    if (Math.abs(r.width / r.height - 1584 / 1446) > 0.01) bad.push('ratio ' + i.className + ' ' + r.width + 'x' + r.height);
+    if (cs.filter !== 'none' || cs.opacity !== '1' || cs.transform !== 'none' || cs.clipPath !== 'none' || cs.borderRadius !== '0px' || cs.mixBlendMode !== 'normal') bad.push('altered ' + i.className);
+    if (r.left < 0 || r.right > window.innerWidth + 1) bad.push('clipped ' + i.className); }
+  return JSON.stringify({ n: imgs.length, bad, scroll: document.documentElement.scrollWidth <= window.innerWidth + 1 }); })()`;
+for (const [w, h, m] of [[390, 844, true], [1366, 900, false]]) {
+  for (const p of ["/", "/de/", "/da/", "/en/contact/", "/de/kontakt/", "/da/kontakt/", "/en/hardware/catalogue/", "/de/hardware/katalog/", "/da/hardware/katalog/", "/en/company/"]) {
+    await go(p, w, h, m);
+    const r = JSON.parse(await ev(logoCheck));
+    ok(`logo intact at ${w} px ${p}`, r.n >= 1 && r.bad.length === 0 && r.scroll, JSON.stringify(r));
+  }
+}
+
 ok("no JS exceptions", exceptions().length === 0, exceptions().join(" | "));
 
 writeFileSync(`${OUT}/results.txt`, results.join("\n") + "\n");

@@ -12,7 +12,9 @@
    refers to the discontinued service by its former address).
 6. No unfinished owner input: "TODO-OWNER" marks details only the owner can supply (Impressum, hosting provider). A
    page with such a marker must not be published.
-7. With --live: every link into an application or the staff area (https://app. / staff. / workbench.logicalknight.com/...) answers. Run in CI, so a page that
+7. Privacy and identity (privacy_guard.py): no protected personal data, no optional AI/tool credits, and on pages no
+   stock marketing phrases or em dashes. The logo used by every page is the approved file (SHA-256 pinned).
+8. With --live: every link into an application or the staff area (https://app. / staff. / workbench.logicalknight.com/...) answers. Run in CI, so a page that
    links to the application cannot pass before the application is deployed.
 """
 
@@ -140,6 +142,23 @@ def check_owner_markers(path: Path) -> list[str]:
     return [f"{path.relative_to(ROOT).as_posix()}: {n} detail(s) still need the owner ({OWNER_MARKER})"] if n else []
 
 
+LOGO = ("assets/img/logical-knight.webp", "31adb6cacaa43d002d21247e381c2bf7aa515a8065375668392ae12a7ff3a87b")
+
+
+def check_privacy(path: Path) -> list[str]:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import privacy_guard
+    text = path.read_text(encoding="utf-8", errors="replace")
+    return [f"{path.relative_to(ROOT).as_posix()}: {m}" for m in privacy_guard.findings(text, marketing=path.suffix == ".html")]
+
+
+def check_logo() -> list[str]:
+    f = ROOT / LOGO[0]
+    if not f.is_file() or hashlib.sha256(f.read_bytes()).hexdigest() != LOGO[1]:
+        return [f"{LOGO[0]}: missing or not the approved logo file"]
+    return []
+
+
 def check_live(files: list[Path]) -> list[str]:
     import urllib.request
     links = sorted({u for p in files if p.suffix == ".html" for u in APP_LINK.findall(p.read_text(encoding="utf-8"))})
@@ -168,6 +187,9 @@ def main() -> int:
             findings += check_owner_markers(path)
         if path.suffix == ".html":
             findings += check_email_off(path)
+        if path.suffix in PUBLISHED:
+            findings += check_privacy(path)
+    findings += check_logo()
     if "--live" in sys.argv:
         findings += check_live(files)
     for f in findings:
