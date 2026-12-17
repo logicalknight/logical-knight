@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_site as site  # noqa: E402
 
 ROOT = site.ROOT
-CREST_SHA256 = "eecf11b45128edef585e8aeeae73c20e3b85112d66a6991f0aafa7e03c839fde"
+CREST_SHA256 = "31adb6cacaa43d002d21247e381c2bf7aa515a8065375668392ae12a7ff3a87b"   # logical-knight.webp, brand update 2026-12-17
 ALLOWED_EMAILS = {"hello@logicalknight.com", "support@logicalknight.com"}
 LANGS = tuple(site.LANGS)
 HYPE = ("leverage", "empower", "transformative", "cutting-edge", "next-generation", "ecosystem", "seamless",
@@ -299,21 +299,73 @@ class Crest(unittest.TestCase):
         imgs = {p.name for p in (ROOT / "assets/img").glob("*.png")} | {p.name for p in ROOT.glob("*.png")}
         self.assertEqual(imgs, {"logical-knight-logo.png"})
 
-    def test_lockup_and_one_persistent_seal_on_every_real_page(self):
+    def test_logo_on_every_real_page_and_no_seal(self):
+        """Header and footer lockups, favicon, touch icon, social preview and structured data all use the one approved
+        logo file; the old crest and the decorative seal are gone from every page."""
         for f in CONTENT:
             text = f.read_text(encoding="utf-8")
             doc = parse(f)
             with self.subTest(str(f.relative_to(ROOT))):
                 brand = [a for a in doc.all("a") if "brand" in (a.get("class") or "").split()]
-                self.assertTrue(brand, "header lockup")
+                self.assertEqual(len(brand), 2, "header and footer lockup")
                 icons = [a["href"] for a in doc.all("link") if a.get("rel") in ("icon", "apple-touch-icon")]
                 self.assertEqual(set(icons), {site.CREST})
-                self.assertEqual(text.count('<div class="brand-seal" aria-hidden="true">'), 1)
-                self.assertEqual(text.count('class="brand-seal__crest" src="/assets/img/logical-knight-logo.png"'), 1)
-                self.assertEqual(len([e for e in doc.all("img") if e.get("class") == "brand-seal__crest"][0].get("alt")), 0)
+                self.assertIn(f'<meta property="og:image" content="{site.SITE}{site.CREST}">', text)
+                imgs = [i for i in doc.all("img")]
+                self.assertTrue(imgs)
+                for i in imgs:
+                    self.assertEqual(i.get("src"), site.CREST)
+                    self.assertEqual((i.get("width"), i.get("height")), (str(site.CREST_W), str(site.CREST_H)))
+                    self.assertEqual(i.get("alt"), "")
+                self.assertNotIn("logical-knight-logo.png", text)
+                self.assertNotIn("brand-seal", text)
+                self.assertNotIn("lk-seal-ring", text)
+                if '"@type": "Organization"' in text:
+                    self.assertIn(f'"logo": "{site.SITE}{site.CREST}"', text)
         for f in REDIRECT_FILES:
             with self.subTest(str(f.relative_to(ROOT))):
                 self.assertNotIn("brand-seal", f.read_text(encoding="utf-8"))
+
+    def test_home_shows_the_full_logo_once(self):
+        for lang in LANGS:
+            text = page_file(site.path("home", lang)).read_text(encoding="utf-8")
+            with self.subTest(lang):
+                self.assertEqual(text.count('class="lk-master"'), 1)
+                self.assertNotIn("hero__bg", text)
+
+    def test_old_crest_file_is_kept_but_unused(self):
+        """Old links (mail signatures, shared previews) to the earlier crest keep working; no page shows it."""
+        old = ROOT / "assets/img/logical-knight-logo.png"
+        self.assertTrue(old.is_file())
+        self.assertEqual(hashlib.sha256(old.read_bytes()).hexdigest(),
+                         "eecf11b45128edef585e8aeeae73c20e3b85112d66a6991f0aafa7e03c839fde")
+        for f in html_files():
+            with self.subTest(str(f.relative_to(ROOT))):
+                self.assertNotIn("logical-knight-logo.png", f.read_text(encoding="utf-8"))
+
+    def test_brand_name_in_new_headings_is_protected(self):
+        for key in ("home", "company"):
+            for lang in LANGS:
+                text = page_file(site.path(key, lang)).read_text(encoding="utf-8")
+                for h in re.findall(r"<h[12][^>]*>(.*?)</h[12]>", text):
+                    with self.subTest(key=key, lang=lang, h=h):
+                        if "Logical Knight" in h:
+                            self.assertIn('<span translate="no" class="notranslate">Logical Knight</span>', h)
+
+    def test_logo_is_only_scaled_never_altered(self):
+        """The file is a 1584 x 1446 WebP on its own white canvas without alpha; CSS may only scale it proportionally."""
+        data = (ROOT / site.CREST.lstrip("/")).read_bytes()
+        self.assertEqual((data[:4], data[8:12], data[12:16]), (b"RIFF", b"WEBP", b"VP8X"))
+        self.assertFalse(data[20] & 0x10, "no alpha channel: the white canvas is part of the logo")
+        self.assertEqual((1 + int.from_bytes(data[24:27], "little"), 1 + int.from_bytes(data[27:30], "little")), (1584, 1446))
+        css = (ROOT / "assets/css/site.css").read_text(encoding="utf-8")
+        tail = css[css.index("/* Preserve the complete original on white"):]
+        self.assertIn(".brand img { width: 68px; height: auto; flex: none; }", tail)
+        self.assertIn(".hero .lk-master { width: clamp(180px, 23vw, 274px); height: auto; }", tail)
+        for sel in (r"\.brand img", r"\.lk-master"):
+            for rule in re.findall(sel + r"[^{]*\{([^}]*)\}", css):
+                for bad in ("filter", "opacity", "transform", "clip", "mask", "border-radius", "object-fit: cover", "mix-blend"):
+                    self.assertNotIn(bad, rule, (sel, rule))
 
     def test_old_hero_crest_and_watermark_are_gone(self):
         css = (ROOT / "assets/css/site.css").read_text(encoding="utf-8")
@@ -324,47 +376,6 @@ class Crest(unittest.TestCase):
                     self.assertNotIn(old, text)
         for old in (".watermark", "\n.seal {", ".seal__rings", "\n.seal__crest"):
             self.assertNotIn(old, css)
-
-    def test_seal_inscriptions(self):
-        words = {"en": ("WE BUILD WITH CARE", "SIMPLE SOFTWARE", "REAL PROBLEMS", "CLEAR SYSTEMS"),
-                 "de": ("MIT SORGFALT GEBAUT", "EINFACHE SOFTWARE", "ECHTE PROBLEME", "KLARE SYSTEME"),
-                 "da": ("BYGGET MED OMHU", "ENKEL SOFTWARE", "RIGTIGE PROBLEMER", "KLARE SYSTEMER")}
-        for f in CONTENT:
-            text = f.read_text(encoding="utf-8")
-            lang = re.search(r'<html lang="(\w+)">', text).group(1)
-            with self.subTest(str(f.relative_to(ROOT))):
-                for w in words[lang]:
-                    self.assertIn(w, text)
-                for w in ("CURA", "CLARITAS", "OPUS", "FIDES"):
-                    self.assertIn(w, text)
-                self.assertEqual(text.count('<textPath href="#lk-seal-ring"'), 1)
-                self.assertEqual(text.count('id="lk-seal-ring"'), 1)
-
-    def test_seal_is_fixed_centred_and_never_interactive(self):
-        css = (ROOT / "assets/css/site.css").read_text(encoding="utf-8")
-        rule = re.search(r"\.brand-seal \{([^}]*)\}", css).group(1)
-        for decl in ("position: fixed", "left: 50%", "top: 50%", "transform: translate(-50%, -50%)", "pointer-events: none",
-                     "z-index: 0"):
-            self.assertIn(decl, rule)
-        self.assertRegex(css, r"main, \.site-footer \{[^}]*z-index: 1")
-        self.assertRegex(css, r"\.site-header \{[^}]*z-index: 50")
-
-    def test_seal_motion_rings_turn_crest_stays_still(self):
-        css = (ROOT / "assets/css/site.css").read_text(encoding="utf-8")
-        ring = re.search(r"\.seal__ring \{ animation: turn (\d+)s linear infinite; \}", css)
-        outer = re.search(r"\.seal__outer \{ animation: turn-back (\d+)s linear infinite; \}", css)
-        self.assertTrue(ring and outer)
-        self.assertTrue(38 <= int(ring.group(1)) <= 50, ring.group(1))
-        self.assertTrue(55 <= int(outer.group(1)) <= 75, outer.group(1))
-        self.assertIn("@keyframes turn { to { transform: rotate(360deg); } }", css)
-        self.assertIn("@keyframes turn-back { to { transform: rotate(-360deg); } }", css)
-        crest_rules = re.findall(r"\.brand-seal__crest \{([^}]*)\}", css)
-        self.assertTrue(crest_rules)
-        for r in crest_rules:
-            self.assertNotIn("animation", r)
-        reduced = css[css.index("@media (prefers-reduced-motion: reduce)"):]
-        self.assertIn(".seal__ring, .seal__outer { animation: none; }", reduced)
-        self.assertIn("@media (prefers-reduced-motion: no-preference)", css[:css.index(".seal__ring { animation")][-2000:])
 
 
 class Pages(unittest.TestCase):
@@ -412,7 +423,7 @@ class Commercial(unittest.TestCase):
             rel = f.relative_to(ROOT).as_posix()
             with self.subTest(rel):
                 self.assertIsNone(self.RETIRED.search(rel))
-                if f.suffix != ".png":
+                if f.suffix not in (".png", ".webp"):
                     self.assertIsNone(self.RETIRED.search(f.read_text(encoding="utf-8")))
 
     def test_no_retired_product_in_the_source_of_the_pages(self):
@@ -429,7 +440,7 @@ class Commercial(unittest.TestCase):
         """No downloads, archives, videos or stray files: pages, the crest, scripts, styles and the standard root files."""
         for f in self.published():
             rel = f.relative_to(ROOT).as_posix()
-            self.assertRegex(rel, r"^((.+/)?index\.html|404\.html|CNAME|robots\.txt|sitemap\.xml|assets/(css/[\w-]+\.css|js/[\w-]+\.js|img/logical-knight-logo\.png))$")
+            self.assertRegex(rel, r"^((.+/)?index\.html|404\.html|CNAME|robots\.txt|sitemap\.xml|assets/(css/[\w-]+\.css|js/[\w-]+\.js|img/logical-knight-logo\.png|img/logical-knight\.webp))$")
 
     def test_no_link_into_the_applications(self):
         for f in html_files():

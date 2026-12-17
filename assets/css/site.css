@@ -408,3 +408,10 @@ main, .site-footer { position: relative; z-index: 1; }
 
 /* Honeypot: off-screen (not display:none), ignored by people and assistive technology, filled by naive bots. */
 .field--hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+/* Preserve the complete original on white at every breakpoint. */
+.brand img { width: 68px; height: auto; flex: none; }
+.hero { background: white; padding-block: 0 3.5rem; }
+.hero .lk-master { width: clamp(180px, 23vw, 274px); height: auto; }
+.hero h1 { max-width: 24ch; font-size: clamp(2rem,4.4vw,4.25rem); text-wrap: balance; }
+@media(max-width:600px){ .brand img { width: 52px; } .brand { gap: 5px; } }

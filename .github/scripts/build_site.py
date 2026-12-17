@@ -12,7 +12,6 @@ directory). Standard library only.
 
 from __future__ import annotations
 
-import math
 import re
 from html import escape
 from pathlib import Path
@@ -31,10 +30,12 @@ LOCALES = {"en": "en_GB", "de": "de_DE", "da": "da_DK"}
 PRIVACY_VERSION = "2026-12-14.2"
 LEGAL_SRC = ROOT / ".github" / "site" / "legal"
 
-# The approved Logical Knight crest, byte-for-byte as supplied (138 x 134 px, transparent PNG). Never edited, resized
-# or re-encoded: all presentation (lockup, persistent seal) is HTML/CSS/SVG around this file. Tests pin the SHA-256.
-CREST = "/assets/img/logical-knight-logo.png"
-CREST_W, CREST_H = 138, 134
+# The approved Logical Knight logo (brand update 2026-12-17), byte-for-byte as supplied: 1584 x 1446 px WebP on its own
+# full white canvas. Never edited, resized, re-encoded, tinted, clipped or overlaid; CSS only scales it (contain, auto
+# height). Tests pin the SHA-256. The older crest (assets/img/logical-knight-logo.png) stays in the repository so
+# addresses that already point at it keep working, but no page uses it any more.
+CREST = "/assets/img/logical-knight.webp"
+CREST_W, CREST_H = 1584, 1446
 
 HELLO = "hello@logicalknight.com"
 SUPPORT = "support@logicalknight.com"
@@ -158,7 +159,7 @@ def head(lang: str, title: str, desc: str, canonical: str, alternates: dict[str,
   <meta property="og:image" content="{SITE}{CREST}">
   <meta property="og:locale" content="{LOCALES[lang]}">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/png" href="{CREST}">
+  <link rel="icon" type="image/webp" href="{CREST}">
   <link rel="apple-touch-icon" href="{CREST}">
   <link rel="stylesheet" href="/assets/css/tokens.css">
   <link rel="stylesheet" href="/assets/css/site.css">
@@ -252,67 +253,6 @@ def footer(lang: str, hrefs: dict[str, str]) -> str:
 '''
 
 
-# The persistent brand seal: one fixed layer in the middle of the viewport on every real page. The approved crest sits
-# still in the centre; the inscription ring turns slowly clockwise and the outer geometry slower the other way (CSS).
-# Decorative only: hidden from assistive technology, never focusable, never takes pointer events.
-SEAL_TEXT = {
-    "en": "WE BUILD WITH CARE \u2022 SIMPLE SOFTWARE \u2022 REAL PROBLEMS \u2022 CLEAR SYSTEMS \u2022",
-    "de": "MIT SORGFALT GEBAUT \u2022 EINFACHE SOFTWARE \u2022 ECHTE PROBLEME \u2022 KLARE SYSTEME \u2022",
-    "da": da.SEAL_TEXT,
-}
-# Classical Latin, used decoratively: care, clarity, work, trust.
-SEAL_MICRO = "CURA \u2022 CLARITAS \u2022 OPUS \u2022 FIDES \u2022 CURA \u2022 CLARITAS \u2022 OPUS \u2022 FIDES \u2022"
-
-
-def _seal_geometry() -> str:
-    """Static SVG pieces in a 400 x 400 view box centred on (200, 200)."""
-    def at(r: float, deg: float) -> tuple[float, float]:
-        a = math.radians(deg - 90)
-        return round(200 + r * math.cos(a), 2), round(200 + r * math.sin(a), 2)
-
-    def ticks(r1: float, r2: float, step: float) -> str:
-        return "".join(f'M{x1} {y1}L{x2} {y2}' for d in range(0, 360, int(step))
-                       for (x1, y1), (x2, y2) in [(at(r1, d), at(r2, d))])
-
-    def diamond(deg: float) -> str:
-        (cx, cy), (ox, oy), (ix, iy) = at(186, deg), at(194, deg), at(178, deg)
-        (lx, ly), (rx, ry) = at(186, deg - 1.9), at(186, deg + 1.9)
-        return f'M{ox} {oy}L{rx} {ry}L{ix} {iy}L{lx} {ly}Z'
-
-    outer = (f'<path class="seal__arc" d="M{at(197, 20)[0]} {at(197, 20)[1]}A197 197 0 0 1 {at(197, 70)[0]} {at(197, 70)[1]}'
-             f'M{at(197, 200)[0]} {at(197, 200)[1]}A197 197 0 0 1 {at(197, 250)[0]} {at(197, 250)[1]}"/>'
-             '<circle class="seal__dots" cx="200" cy="200" r="186" pathLength="360"/>'
-             f'<path class="seal__fine" d="{ticks(176, 181, 10)}"/>'
-             f'<path class="seal__mark" d="{"".join(diamond(d) for d in (0, 90, 180, 270))}"/>')
-    inner = (f'<path class="seal__fine" d="{ticks(110, 117, 6)}"/>'
-             f'<path class="seal__fine seal__fine--strong" d="{ticks(108, 118, 30)}"/>')
-    return outer, inner
-
-
-def seal(lang: str) -> str:
-    outer, inner = _seal_geometry()
-    return f'''  <div class="brand-seal" aria-hidden="true">
-    <svg class="brand-seal__svg" viewBox="0 0 400 400" focusable="false">
-      <defs>
-        <path id="lk-seal-ring" d="M200 44a156 156 0 1 1 0 312a156 156 0 1 1 0-312"/>
-        <path id="lk-seal-micro" d="M200 75a125 125 0 1 1 0 250a125 125 0 1 1 0-250"/>
-      </defs>
-      <path class="seal__guide" d="M200 8V392M8 200H392"/>
-      <g class="seal__outer">{outer}</g>
-      <g class="seal__ring">
-        <circle class="seal__line" cx="200" cy="200" r="172"/>
-        <circle class="seal__line" cx="200" cy="200" r="143"/>
-        <text class="seal__text"><textPath href="#lk-seal-ring" textLength="975" lengthAdjust="spacing">{SEAL_TEXT[lang]}</textPath></text>
-        <text class="seal__micro"><textPath href="#lk-seal-micro" textLength="780" lengthAdjust="spacing">{SEAL_MICRO}</textPath></text>
-      </g>
-      <circle class="seal__disc" cx="200" cy="200" r="104"/>
-      <g class="seal__inner">{inner}</g>
-    </svg>
-    <img class="brand-seal__crest" src="{CREST}" width="{CREST_W}" height="{CREST_H}" alt="">
-  </div>
-'''
-
-
 def page(lang: str, key: str, title: str, desc: str, main: str, current: str | None, cta=None) -> str:
     hrefs = versions(key)
     body_class = {"home": "page-home", "imprint": "page-inner page-legal", "privacy": "page-inner page-legal"}.get(key, "page-inner")
@@ -322,7 +262,7 @@ def page(lang: str, key: str, title: str, desc: str, main: str, current: str | N
     if key in ("home", "company", "contact", "imprint"):
         extra += identity.structured_data(lang, SITE, CREST, HELLO, SUPPORT)
     return (head(lang, title, desc, path(key, lang), hrefs, body_class, extra=extra)
-            + header(lang, current, hrefs, cta) + seal(lang)
+            + header(lang, current, hrefs, cta)
             + main + footer(lang, hrefs))
 
 
@@ -347,10 +287,8 @@ HOME = {
                   ("Build", "We build the smallest version that really helps. Nothing extra."),
                   ("Test", "Real users try it with real work. That is where we learn the most."),
                   ("Improve", "We fix what is confusing, keep what works, and grow from there.")],
-        "company_h": "Small company. Big care.",
-        "company": ["Logical Knight is a small, focused software company. We work as a compact team, keep decisions close to the work and move quickly from a useful idea to a working version.",
-                    "Moving quickly does not mean rushing. We test what we build and pay attention to the details.",
-                    "We do not build software just because it sounds impressive. We build it because someone needs it."],
+        "company_h": "Who’s behind Logical Knight?",
+        "company": ["We’re a small business based in Denmark. If you have a question about a quote or a software project, email us directly."],
         "company_cta": "More about the company",
     },
     "de": {
@@ -358,10 +296,8 @@ HOME = {
                   ("Bauen", "Wir bauen die kleinste Version, die wirklich hilft. Nichts darüber hinaus."),
                   ("Testen", "Echte Nutzer probieren es mit echter Arbeit aus. Dabei lernen wir am meisten."),
                   ("Verbessern", "Wir beheben, was unklar ist, behalten, was funktioniert, und bauen darauf auf.")],
-        "company_h": "Kleines Unternehmen. Große Sorgfalt.",
-        "company": ["Logical Knight ist ein kleines, fokussiertes Softwareunternehmen. Wir arbeiten als kompaktes Team, halten Entscheidungen nah an der Arbeit und machen aus einer guten Idee schnell eine funktionierende Version.",
-                    "Schnell zu arbeiten heißt für uns nicht, nachlässig zu arbeiten. Wir testen, was wir bauen, und achten auf die Details.",
-                    "Wir bauen keine Software, nur weil sie beeindruckend klingt. Wir bauen sie, weil jemand sie braucht."],
+        "company_h": "Wer steckt hinter Logical Knight?",
+        "company": ["Wir sind ein kleines Unternehmen in Dänemark. Bei Fragen zu einem Angebot oder einem Softwareprojekt schreiben Sie uns gerne direkt."],
         "company_cta": "Mehr über das Unternehmen",
     },
 }
@@ -391,8 +327,9 @@ def home(lang: str) -> str:
                   [t for t, _ in SOFTWARE[lang]["services"]])
     main = f'''  <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero__bg" aria-hidden="true"></div>
+
       <div class="container hero__inner">
+        <img class="lk-master" src="{CREST}" alt="" width="{CREST_W}" height="{CREST_H}">
         <p class="hero__word notranslate" translate="no">Logical Knight</p>
         <h1 id="hero-title">{c["h1"]}</h1>
         <p class="lede">{b(c["lede"])}</p>
@@ -425,8 +362,8 @@ def home(lang: str) -> str:
 
     <section class="section company-band" aria-labelledby="company-title">
       <div class="container company-band__inner" data-reveal>
-        <h2 id="company-title" class="h-xl">{h["company_h"]}</h2>
-        <div class="prose prose--lg">{paras(h["company"][1:])}</div>
+        <h2 id="company-title" class="h-xl">{b(h["company_h"])}</h2>
+        <div class="prose prose--lg">{paras(h["company"])}</div>
         <p><a class="link-arrow" href="{path("company", lang)}">{h["company_cta"]}</a></p>
       </div>
     </section>
@@ -628,10 +565,10 @@ def software(lang: str) -> str:
 COMPANY = {
     "en": {
         "title": "Company · Logical Knight",
-        "desc": "Who Logical Knight is, why the company exists and how it builds focused software for real business problems.",
+        "desc": "We help businesses buy refurbished equipment and build tools for the people who use it. Our customers can come to us for either service.",
         "eyebrow": "Company",
-        "h1": "A small company for real work.",
-        "lede": "Logical Knight supplies refurbished business hardware and builds practical software for small and growing businesses. We look for real problems and solve them carefully.",
+        "h1": "About Logical Knight",
+        "lede": "We help businesses buy refurbished equipment and build tools for the people who use it. Our customers can come to us for either service.",
         "why_h": "Why we exist",
         "why": ["A lot of important work still runs on spreadsheets, e-mail and memory. Large software is often too broad, too expensive or too hard to change for one specific job. So people end up working around their tools instead of with them.",
                 "We think there is room for software that does one job well, explains itself, and is honest about what it does and does not do."],
@@ -655,10 +592,10 @@ COMPANY = {
     },
     "de": {
         "title": "Unternehmen · Logical Knight",
-        "desc": "Wer Logical Knight ist, warum es das Unternehmen gibt und wie daraus gezielte Software für echte Probleme im Arbeitsalltag entsteht.",
+        "desc": "Wir beschaffen aufbereitete IT-Geräte für Unternehmen und entwickeln Software für den Arbeitsalltag. Sie können beide Leistungen unabhängig voneinander nutzen.",
         "eyebrow": "Unternehmen",
-        "h1": "Ein kleines Unternehmen für echte Arbeit.",
-        "lede": "Logical Knight liefert generalüberholte Hardware für Unternehmen und entwickelt praktische Software für kleine und wachsende Unternehmen. Wir suchen echte Probleme und lösen sie mit Sorgfalt.",
+        "h1": "Über Logical Knight",
+        "lede": "Wir beschaffen aufbereitete IT-Geräte für Unternehmen und entwickeln Software für den Arbeitsalltag. Sie können beide Leistungen unabhängig voneinander nutzen.",
         "why_h": "Warum es uns gibt",
         "why": ["Viel wichtige Arbeit läuft noch über Tabellen, E-Mails und das Gedächtnis einzelner Menschen. Große Software ist für eine bestimmte Aufgabe oft zu breit, zu teuer oder zu schwer anzupassen. Also arbeiten viele um ihre Werkzeuge herum statt mit ihnen.",
                 "Wir glauben: Es gibt Platz für Software, die eine Aufgabe gut erledigt, sich selbst erklärt und ehrlich sagt, was sie kann und was nicht."],
@@ -694,7 +631,7 @@ def company(lang: str) -> str:
     paras = lambda items: "".join(f"<p>{b(x)}</p>" for x in items)  # noqa: E731
     principles = '<ul class="ruled">' + "".join(f"<li><h3>{h}</h3><p>{p}</p></li>" for h, p in c["principles"]) + "</ul>"
     main = f'''  <main id="main">
-{page_head(c["eyebrow"], c["h1"], b(c["lede"]))}
+{page_head(c["eyebrow"], b(c["h1"]), b(c["lede"]))}
     <section class="section section--flush" aria-labelledby="why-title">
       <div class="container split">
         <h2 id="why-title" class="h-lg">{c["why_h"]}</h2>
@@ -764,10 +701,10 @@ def closing(h: str, text: str, primary: tuple[str, str], secondary: tuple[str, s
 CONTACT = {
     "en": {
         "title": "Tell us about your project · Logical Knight",
-        "desc": "Describe your software project to Logical Knight: what you need, your requirements and the result you want. Or write to hello@logicalknight.com.",
+        "desc": "Walk us through one task. What do you do by hand, and where does it usually go wrong? Leave out any private customer details.",
         "eyebrow": "Contact",
-        "h1": "Tell us about your project.",
-        "lede": "We build software to your requirements. Describe the project, what the software has to do and what should be better afterwards. A few sentences are enough to start.",
+        "h1": "What would you like to change?",
+        "lede": "Walk us through one task. What do you do by hand, and where does it usually go wrong? Leave out any private customer details.",
         "form_h": "Describe your project",
         "name": "Your name", "company": "Company", "optional": "optional",
         "problem": "Your project and requirements",
@@ -796,10 +733,10 @@ CONTACT = {
     },
     "de": {
         "title": "Beschreiben Sie Ihr Projekt · Logical Knight",
-        "desc": "Beschreiben Sie Logical Knight Ihr Softwareprojekt: was Sie brauchen, Ihre Anforderungen und das gewünschte Ergebnis. Oder schreiben Sie an hello@logicalknight.com.",
+        "desc": "Schildern Sie uns einen typischen Ablauf. Was erledigen Sie von Hand und wo passieren Fehler? Bitte lassen Sie persönliche Kundendaten weg.",
         "eyebrow": "Kontakt",
-        "h1": "Beschreiben Sie Ihr Projekt.",
-        "lede": "Wir entwickeln Software nach Ihren Anforderungen. Beschreiben Sie das Projekt, was die Software können muss und was danach besser sein soll. Für den Anfang genügen ein paar Sätze.",
+        "h1": "Was möchten Sie ändern?",
+        "lede": "Schildern Sie uns einen typischen Ablauf. Was erledigen Sie von Hand und wo passieren Fehler? Bitte lassen Sie persönliche Kundendaten weg.",
         "form_h": "Projekt beschreiben",
         "name": "Ihr Name", "company": "Unternehmen", "optional": "optional",
         "problem": "Ihr Projekt und Ihre Anforderungen",
@@ -986,7 +923,7 @@ def not_found() -> str:
   </main>
 '''
     return (head("en", "Page not found · Logical Knight", "This page does not exist.", "/404.html", None, "page-inner",
-                 robots="noindex") + header("en", None, versions("home")) + seal("en") + main + footer("en", versions("home")))
+                 robots="noindex") + header("en", None, versions("home")) + main + footer("en", versions("home")))
 
 
 def redirect(target: str) -> str:
