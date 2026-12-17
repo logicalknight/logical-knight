@@ -22,10 +22,8 @@ CATEGORIES = {
     "accessories": ("IT accessories", "IT-Zubehör", "IT-tilbehør"),
 }
 
-# Condition grades the customer can ask for. Draft wording (appearance only); the owner confirms the final definitions
-# before publication. Which grade is actually available is confirmed in the written quotation, never on the website.
-# PROVISIONAL until the owner confirms the definitions against the grading standards of the suppliers actually used
-# (Phase 5 checklist, section 8). While True, every grade list on the site carries GRADES_NOTE. Set to False only then.
+# Condition grades (appearance only). Provisional until the owner confirms them against the suppliers' grading
+# standards; while True, every grade list carries GRADES_NOTE. The grade of an order is stated in the quotation.
 GRADES_PROVISIONAL = True
 GRADES_NOTE = {
     "en": "Provisional definitions, subject to change. The grade that applies to your order is always stated in the written quotation.",

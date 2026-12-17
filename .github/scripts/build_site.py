@@ -30,10 +30,8 @@ LOCALES = {"en": "en_GB", "de": "de_DE", "da": "da_DK"}
 PRIVACY_VERSION = "2026-12-14.2"
 LEGAL_SRC = ROOT / ".github" / "site" / "legal"
 
-# The approved Logical Knight logo (brand update 2026-12-17), byte-for-byte as supplied: 1584 x 1446 px WebP on its own
-# full white canvas. Never edited, resized, re-encoded, tinted, clipped or overlaid; CSS only scales it (contain, auto
-# height). Tests pin the SHA-256. The older crest (assets/img/logical-knight-logo.png) stays in the repository so
-# addresses that already point at it keep working, but no page uses it any more.
+# Approved logo, used exactly as supplied and only scaled by CSS; tests pin its SHA-256. The older crest file stays
+# so existing links to it keep working, but no page uses it.
 CREST = "/assets/img/logical-knight.webp"
 CREST_W, CREST_H = 1584, 1446
 
