@@ -286,7 +286,7 @@ HOME = {
                   ("Test", "Real users try it with real work. That is where we learn the most."),
                   ("Improve", "We fix what is confusing, keep what works, and grow from there.")],
         "company_h": "Who’s behind Logical Knight?",
-        "company": ["We’re a small business based in Denmark. If you have a question about a quote or a software project, email us directly."],
+        "company": ["Logical Knight is a small business based in Sønderborg, Denmark. We want our customers to understand what they are buying, what is included and what they are paying for. If you have a question about a quotation or a software project, email us directly."],
         "company_cta": "More about the company",
     },
     "de": {
@@ -295,7 +295,7 @@ HOME = {
                   ("Testen", "Echte Nutzer probieren es mit echter Arbeit aus. Dabei lernen wir am meisten."),
                   ("Verbessern", "Wir beheben, was unklar ist, behalten, was funktioniert, und bauen darauf auf.")],
         "company_h": "Wer steckt hinter Logical Knight?",
-        "company": ["Wir sind ein kleines Unternehmen in Dänemark. Bei Fragen zu einem Angebot oder einem Softwareprojekt schreiben Sie uns gerne direkt."],
+        "company": ["Logical Knight ist ein kleines Unternehmen mit Sitz in Sønderborg, Dänemark. Unsere Kunden sollen wissen, was sie kaufen, was enthalten ist und wofür sie bezahlen. Bei Fragen zu einem Angebot oder einem Softwareprojekt schreiben Sie uns direkt."],
         "company_cta": "Mehr über das Unternehmen",
     },
 }
@@ -563,10 +563,10 @@ def software(lang: str) -> str:
 COMPANY = {
     "en": {
         "title": "Company · Logical Knight",
-        "desc": "We help businesses buy refurbished equipment and build tools for the people who use it. Our customers can come to us for either service.",
+        "desc": "Logical Knight is a small business based in Sønderborg, Denmark. We help companies and resellers find suitable used IT equipment, and we build software for everyday business work.",
         "eyebrow": "Company",
         "h1": "About Logical Knight",
-        "lede": "We help businesses buy refurbished equipment and build tools for the people who use it. Our customers can come to us for either service.",
+        "lede": "Logical Knight is a small business based in Sønderborg, Denmark. We help companies and resellers find suitable used IT equipment, and we build software for everyday business work. Sometimes the latest device makes sense; other times a slightly older model does exactly what is needed at a much lower cost.",
         "why_h": "Why we exist",
         "why": ["A lot of important work still runs on spreadsheets, e-mail and memory. Large software is often too broad, too expensive or too hard to change for one specific job. So people end up working around their tools instead of with them.",
                 "We think there is room for software that does one job well, explains itself, and is honest about what it does and does not do."],
@@ -590,10 +590,10 @@ COMPANY = {
     },
     "de": {
         "title": "Unternehmen · Logical Knight",
-        "desc": "Wir beschaffen aufbereitete IT-Geräte für Unternehmen und entwickeln Software für den Arbeitsalltag. Sie können beide Leistungen unabhängig voneinander nutzen.",
+        "desc": "Logical Knight ist ein kleines Unternehmen mit Sitz in Sønderborg, Dänemark. Wir helfen Unternehmen und Wiederverkäufern, passende gebrauchte IT-Geräte zu finden, und entwickeln Software für den Arbeitsalltag.",
         "eyebrow": "Unternehmen",
         "h1": "Über Logical Knight",
-        "lede": "Wir beschaffen aufbereitete IT-Geräte für Unternehmen und entwickeln Software für den Arbeitsalltag. Sie können beide Leistungen unabhängig voneinander nutzen.",
+        "lede": "Logical Knight ist ein kleines Unternehmen mit Sitz in Sønderborg, Dänemark. Wir helfen Unternehmen und Wiederverkäufern, passende gebrauchte IT-Geräte zu finden, und entwickeln Software für den Arbeitsalltag. Manchmal ist das neueste Gerät sinnvoll; oft erfüllt ein etwas älteres Modell die Aufgabe genauso gut und kostet deutlich weniger.",
         "why_h": "Warum es uns gibt",
         "why": ["Viel wichtige Arbeit läuft noch über Tabellen, E-Mails und das Gedächtnis einzelner Menschen. Große Software ist für eine bestimmte Aufgabe oft zu breit, zu teuer oder zu schwer anzupassen. Also arbeiten viele um ihre Werkzeuge herum statt mit ihnen.",
                 "Wir glauben: Es gibt Platz für Software, die eine Aufgabe gut erledigt, sich selbst erklärt und ehrlich sagt, was sie kann und was nicht."],
