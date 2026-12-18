@@ -371,6 +371,8 @@ def home(lang: str) -> str:
       </div>
     </section>
 
+{why_buy_section(lang)}
+
     <section class="section company-band" aria-labelledby="company-title">
       <div class="container company-band__inner" data-reveal>
         <h2 id="company-title" class="h-xl">{b(h["company_h"])}</h2>
@@ -449,6 +451,17 @@ def hardware(lang: str) -> str:
 # --------------------------------------------------------------------------------------------------------------------
 # Business customer pages (content_b2b.py)
 # --------------------------------------------------------------------------------------------------------------------
+
+def why_buy_section(lang: str) -> str:
+    c = b2b.B2B[lang]["why_buy"]
+    items = "".join(f"<li><strong>{e(h)}</strong> {e(p)}</li>" for h, p in c["items"])
+    return f'''    <section class="section" id="why-buy" aria-labelledby="why-buy-title">
+      <div class="container split" data-reveal>
+        <div><h2 id="why-buy-title" class="h-lg">{e(c["h"])}</h2><p class="lede">{e(c["lede"])}</p></div>
+        <ul class="split__body facts">{items}</ul>
+      </div>
+    </section>'''
+
 
 def condition_section(lang: str) -> str:
     c = b2b.B2B[lang]["condition"]

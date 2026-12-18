@@ -8,6 +8,14 @@ PORTAL = "https://catalogue.logicalknight.com"
 
 B2B = {
     "en": {
+        "why_buy": {"h": 'Why buy from Logical Knight', "lede": 'What you can expect when you send us a request.', "items": [
+            ('Clear condition.', 'Each listing states the cosmetic grade, the functional condition, battery health where it is known and what is included. If something is not confirmed, we say so.'),
+            ('Security checks first.', 'We only offer phones, tablets and computers once their lock and data erasure status has been checked. Devices still waiting for this stay out of the catalogue.'),
+            ('Everything in writing.', 'Your quotation shows the price per unit, the quantity, the VAT treatment and the shipping costs, so you can compare before you decide.'),
+            ('No obligation.', 'Asking for a price never commits you to buy. We confirm availability before you place an order.'),
+            ('Sourced to your list.', 'Tell us the models and quantities you need. If an exact match is not available, we suggest alternatives and explain the differences.'),
+            ('Direct contact.', 'You deal with us directly, from your first question to delivery.'),
+        ]},
         "nav_buying": "How buying works", "login": "Customer login", "access_cta": "Request catalogue access", "faq": "FAQ",
         "international": "International buyers", "sourcing": "Sourcing requests",
         "home_resale": "Looking for laptops, phones or other equipment for resale? Tell us what you need, how many units you’re looking for and where you’re based. We’ll check the available options and get back to you with a price.",
@@ -110,6 +118,14 @@ B2B = {
         },
     },
     "de": {
+        "why_buy": {"h": 'Warum bei Logical Knight kaufen', "lede": 'Was Sie erwarten können, wenn Sie uns eine Anfrage senden.', "items": [
+            ('Klarer Zustand.', 'Jedes Angebot nennt die optische Klasse, den Funktionszustand, die Akkukapazität, soweit bekannt, und den Lieferumfang. Was nicht bestätigt ist, kennzeichnen wir.'),
+            ('Zuerst die Sicherheitsprüfung.', 'Smartphones, Tablets und Computer bieten wir erst an, wenn Sperrstatus und Datenlöschung geprüft sind. Geräte, bei denen das noch aussteht, erscheinen nicht im Katalog.'),
+            ('Alles schriftlich.', 'Ihr Angebot nennt Stückpreis, Menge, umsatzsteuerliche Behandlung und Versandkosten, damit Sie vergleichen können, bevor Sie entscheiden.'),
+            ('Unverbindlich.', 'Eine Preisanfrage verpflichtet Sie nicht zum Kauf. Wir bestätigen die Verfügbarkeit, bevor Sie bestellen.'),
+            ('Nach Ihrer Liste beschafft.', 'Nennen Sie uns Modelle und Stückzahlen. Ist ein Modell nicht genau verfügbar, schlagen wir Alternativen vor und erklären die Unterschiede.'),
+            ('Direkter Kontakt.', 'Sie sprechen direkt mit uns, von der ersten Frage bis zur Lieferung.'),
+        ]},
         "nav_buying": "So kaufen Sie", "login": "Kunden-Login", "access_cta": "Katalogzugang anfragen", "faq": "Fragen",
         "international": "Internationale Käufer", "sourcing": "Beschaffungsanfragen",
         "home_resale": "Sie suchen Laptops, Smartphones oder andere Geräte zum Wiederverkauf? Sagen Sie uns, was Sie brauchen, wie viele Stück und wo Sie ansässig sind. Wir prüfen die Möglichkeiten und melden uns mit einem Preis.",
@@ -212,6 +228,14 @@ B2B = {
         },
     },
     "da": {
+        "why_buy": {"h": 'Hvorfor købe hos Logical Knight', "lede": 'Det kan du forvente, når du sender os en forespørgsel.', "items": [
+            ('Tydelig stand.', 'Hver vare angiver kosmetisk grad, funktionsstand, batteritilstand, hvor den er kendt, og hvad der følger med. Hvis noget ikke er bekræftet, skriver vi det.'),
+            ('Sikkerhed først.', 'Vi tilbyder først telefoner, tablets og computere, når deres låsestatus og datasletning er kontrolleret. Enheder, der stadig venter på det, kommer ikke i kataloget.'),
+            ('Alt på skrift.', 'Dit tilbud viser stykpris, antal, momsbehandling og fragt, så du kan sammenligne, før du beslutter dig.'),
+            ('Uforpligtende.', 'En prisforespørgsel forpligter dig ikke til at købe. Vi bekræfter, hvad der kan leveres, før du bestiller.'),
+            ('Fundet ud fra din liste.', 'Fortæl os, hvilke modeller og antal du har brug for. Hvis en model ikke findes præcis, foreslår vi alternativer og forklarer forskellene.'),
+            ('Direkte kontakt.', 'Du har direkte kontakt med os fra dit første spørgsmål til levering.'),
+        ]},
         "nav_buying": "Sådan køber du", "login": "Kundelogin", "access_cta": "Anmod om katalogadgang", "faq": "Spørgsmål",
         "international": "Internationale købere", "sourcing": "Indkøbsforespørgsler",
         "home_resale": "Leder du efter bærbare, telefoner eller andet udstyr til videresalg? Fortæl os, hvad du har brug for, hvor mange enheder du leder efter, og hvor du holder til. Vi undersøger mulighederne og vender tilbage med en pris.",

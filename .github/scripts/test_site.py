@@ -714,6 +714,14 @@ class BusinessCustomerPages(unittest.TestCase):
         for lang in LANGS:
             self.assertEqual(self.text("faq", lang).count('<details class="faq__item">'), 19, lang)
 
+    def test_homepage_says_why_to_buy_from_us_with_six_facts(self):
+        for lang in LANGS:
+            page = self.text("home", lang)
+            self.assertIn('id="why-buy"', page, lang)
+            sec = page.split('id="why-buy"', 1)[1].split("</section>", 1)[0]
+            self.assertEqual(sec.count("<li>"), 6, lang)
+            self.assertIn(site.b2b.B2B[lang]["why_buy"]["h"], re.sub(r"<[^>]+>", "", sec))
+
     def test_registration_goes_to_the_catalogue_site_only(self):
         for lang in LANGS:
             page = self.text("access", lang)
