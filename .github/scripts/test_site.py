@@ -698,5 +698,49 @@ class Analytics(unittest.TestCase):
                     self.assertFalse([k for k in a if k.startswith("data-umami-event-")], "no event properties")
 
 
+class BusinessCustomerPages(unittest.TestCase):
+    """How buying works, international buyers, catalogue access, sourcing requests, FAQ (staged 18 Dec 2026)."""
+    KEYS = ("buying", "international", "access", "sourcing", "faq")
+
+    def text(self, key, lang):
+        return page_file(site.path(key, lang)).read_text(encoding="utf-8")
+
+    def test_every_page_exists_in_every_language(self):
+        for key in self.KEYS:
+            for lang in LANGS:
+                self.assertTrue(page_file(site.path(key, lang)).exists(), (key, lang))
+
+    def test_faq_answers_all_nineteen_questions_in_every_language(self):
+        for lang in LANGS:
+            self.assertEqual(self.text("faq", lang).count('<details class="faq__item">'), 19, lang)
+
+    def test_registration_goes_to_the_catalogue_site_only(self):
+        for lang in LANGS:
+            page = self.text("access", lang)
+            self.assertIn(site.b2b.PORTAL + "/register", page)
+            self.assertNotIn("<form", page, "the website itself collects no registration data")
+
+    def test_no_stock_delivery_or_payment_promises(self):
+        bad = re.compile(r"in stock now|ships? (today|within)|guaranteed delivery|delivery within \\d|\\d+[- ]day (warranty|returns?)|"
+                         r"we accept (paypal|visa|mastercard|card)|always the cheapest|lowest prices?", re.I)
+        for key in self.KEYS + ("home", "hardware"):
+            for lang in LANGS:
+                self.assertIsNone(bad.search(self.text(key, lang)), (key, lang))
+
+    def test_home_offers_access_and_sign_in(self):
+        for lang in LANGS:
+            page = self.text("home", lang)
+            self.assertIn(f'href="{site.path("access", lang)}"', page)
+            self.assertIn(site.b2b.PORTAL + "/login", page)
+
+    def test_condition_section_on_the_hardware_page(self):
+        for lang in LANGS:
+            page = self.text("hardware", lang)
+            self.assertIn('id="condition"', page)
+            sec = page[page.index('id="condition"'):]
+            sec = sec[:sec.index("</section>")]
+            self.assertEqual(sec.count("<strong>"), len(site.b2b.B2B[lang]["condition"]["items"]), lang)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

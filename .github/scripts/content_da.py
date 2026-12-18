@@ -22,7 +22,7 @@ GRADES = {
 
 UI = {
     "skip": "Gå til indhold", "home": "forside", "primary": "Hovedmenu", "menu": "Menu", "lang_label": "Sprog",
-    "nav": [("hardware", "Hardware"), ("software", "Software"), ("company", "Virksomheden"), ("contact", "Kontakt")],
+    "nav": [("hardware", "Hardware"), ("buying", "Sådan køber du"), ("software", "Software"), ("company", "Virksomheden"), ("contact", "Kontakt")],
     "cta": "Få et tilbud", "tagline": "Istandsat hardware. Praktisk software.",
     "how": "Sådan arbejder vi", "catalogue": "Katalog", "services": "Softwareydelser",
     "f_company": "Virksomheden", "f_hardware": "Hardware", "f_software": "Software", "f_legal": "Juridisk", "privacy": "Privatlivspolitik",
