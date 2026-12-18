@@ -26,7 +26,7 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && header.classList.contains("is-open")) { setOpen(false); toggle.focus(); }
     });
-    window.matchMedia("(min-width: 960px)").addEventListener("change", (e) => { if (e.matches) setOpen(false); });
+    window.matchMedia("(min-width: 1100px)").addEventListener("change", (e) => { if (e.matches) setOpen(false); });
   }
 
   /* ---------- Reveal on scroll: only what starts below the fold is hidden, so nothing depends on it ---------- */

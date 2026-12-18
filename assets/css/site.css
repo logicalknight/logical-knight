@@ -96,7 +96,7 @@ a.lang__item:hover { background: var(--lk-surface-cool); color: var(--text); }
 .is-open .nav-toggle__bars::before { transform: translateY(5px) rotate(45deg); }
 .is-open .nav-toggle__bars::after { transform: translateY(-5px) rotate(-45deg); }
 
-@media (max-width: 959px) {
+@media (max-width: 1099px) {
   .site-header__inner { flex-wrap: wrap; min-height: 64px; gap: var(--space-3); }
   .brand img { width: 36px; height: 36px; }
   .js .nav-toggle { display: inline-flex; }
