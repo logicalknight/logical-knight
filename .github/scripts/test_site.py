@@ -32,9 +32,9 @@ from html import escape as html_escape  # noqa: E402
 # Owner-approved sentences (21 Dec 2026) that say "suppliers" generically. Everything else on the hardware pages is still
 # checked for supplier, price list and margin wording.
 APPROVED_SUPPLIER_SENTENCES = [
-    site.b2b.B2B["en"]["launch"]["lede"][1].split(". ")[1] + ".",
-    site.b2b.B2B["de"]["launch"]["lede"][1].split(". ")[1] + ".",
-    site.b2b.B2B["da"]["launch"]["lede"][1].split(". ")[1] + ".",
+    site.b2b.B2B["en"]["launch"]["started"][2],          # "Why we started", owner's wording of 21 Dec 2026
+    site.b2b.B2B["de"]["launch"]["started"][2],
+    site.b2b.B2B["da"]["launch"]["started"][2],
     site.b2b.B2B["en"]["launch"]["volume"][2].split(". ")[0] + ".",
     site.b2b.B2B["de"]["launch"]["volume"][2].split(". ")[0] + ".",
     site.b2b.B2B["da"]["launch"]["volume"][2].split(". ")[0] + ".",
@@ -331,7 +331,8 @@ class Crest(unittest.TestCase):
             doc = parse(f)
             with self.subTest(str(f.relative_to(ROOT))):
                 brand = [a for a in doc.all("a") if "brand" in (a.get("class") or "").split()]
-                self.assertEqual(len(brand), 2, "header and footer lockup")
+                self.assertEqual(len(brand), 1, "header lockup; the footer names the company in text (fewer logos, 21 Dec 2026)")
+                self.assertIn('<p class="site-footer__name">', text)
                 icons = [a["href"] for a in doc.all("link") if a.get("rel") in ("icon", "apple-touch-icon")]
                 self.assertEqual(set(icons), {site.CREST})
                 self.assertIn(f'<meta property="og:image" content="{site.SITE}{site.CREST}">', text)
@@ -356,6 +357,10 @@ class Crest(unittest.TestCase):
             with self.subTest(lang):
                 self.assertEqual(text.count('class="lk-master"'), 1)
                 self.assertNotIn("hero__bg", text)
+        for f in CONTENT:                                    # fewer repetitions (21 Dec 2026): header, plus the hero on the homepage
+            text = f.read_text(encoding="utf-8")
+            with self.subTest(str(f.relative_to(ROOT))):
+                self.assertLessEqual(text.count(f'src="{site.CREST}"'), 2 if 'class="lk-master"' in text else 1)
 
     def test_old_crest_file_is_kept_but_unused(self):
         """Old links (mail signatures, shared previews) to the earlier crest keep working; no page shows it."""
@@ -737,29 +742,36 @@ class BusinessCustomerPages(unittest.TestCase):
         for lang in LANGS:
             self.assertEqual(self.text("faq", lang).count('<details class="faq__item">'), 19, lang)
 
-    def test_homepage_says_why_to_work_with_us_in_three_points(self):
+    def test_homepage_says_what_customers_can_expect_in_eight_points(self):
         for lang in LANGS:
             page = self.text("home", lang)
-            self.assertIn('id="why-buy"', page, lang)
-            sec = page.split('id="why-buy"', 1)[1].split("</section>", 1)[0]
-            self.assertEqual(sec.count("<li>"), 3, lang)
-            self.assertIn(site.b2b.B2B[lang]["launch"]["why_h"], re.sub(r"<[^>]+>", "", sec))
+            sec = page.split('id="what-to-expect"', 1)[1].split("</section>", 1)[0]
+            self.assertEqual(sec.count("<li>"), 8, lang)
+            self.assertIn(html_escape(site.b2b.B2B[lang]["launch"]["expect_h"], quote=False), sec)
+            self.assertNotRegex(re.sub(r"<[^>]+>", "", sec), r"(?i)certif|zertifi|inspect|blancco|guarantee|garanti[ee]r", lang)
 
     def test_homepage_opens_with_the_owners_wording_and_both_buttons(self):
-        self.assertIn("Hardware for resellers in Africa", self.text("home", "en"))
-        self.assertIn("send us your list.", self.text("home", "en"))
+        en = re.sub(r"<[^>]+>", "", self.text("home", "en"))       # the brand name is wrapped in a no-translate span
+        self.assertIn("Good equipment. Fair prices. Room for you to make a profit.", en)
+        self.assertIn("That’s why we started Logical Knight.", en)
+        self.assertIn("We’ll see what we can find.", en)
         for lang in LANGS:
             hero = self.text("home", lang).split('class="hero"', 1)[1].split("</section>", 1)[0]
             self.assertIn(site.b2b.PORTAL + "/login", hero, lang)
             self.assertIn(site.b2b.B2B[lang]["access_cta"], hero, lang)
+            self.assertIn(f'href="{site.path("sourcing", lang)}"', hero, lang)          # "Tell us what you need"
+            self.assertIn(html_escape(site.b2b.B2B[lang]["launch"]["cta2"], quote=False), hero, lang)
 
-    def test_homepage_explains_international_buyers_and_six_buying_steps(self):
+    def test_homepage_explains_why_we_started_and_five_buying_steps(self):
         for lang in LANGS:
             page = self.text("home", lang)
-            self.assertIn('id="international"', page, lang)
+            self.assertIn('id="why-we-started"', page, lang)
+            self.assertIn('id="what-we-sell"', page, lang)
             steps = page.split('id="how-buying-works"', 1)[1].split("</section>", 1)[0]
-            self.assertEqual(steps.count('class="steps__n"'), 6, lang)
+            self.assertEqual(steps.count('class="steps__n"'), 5, lang)
             self.assertIn(site.b2b.PORTAL + "/login", steps, lang)
+            order = [page.index(f'id="{k}"') for k in ("hero-title", "what-we-sell", "why-we-started", "what-to-expect", "how-buying-works", "contact-us")]
+            self.assertEqual(order, sorted(order), lang)                    # who we are, what we sell, why, what we accept, how, contact
 
     def test_registration_goes_to_the_catalogue_site_only(self):
         for lang in LANGS:
@@ -773,6 +785,25 @@ class BusinessCustomerPages(unittest.TestCase):
         for key in self.KEYS + ("home", "hardware"):
             for lang in LANGS:
                 self.assertIsNone(bad.search(self.text(key, lang)), (key, lang))
+
+    def test_homepage_is_hardware_first_and_software_is_only_a_note(self):
+        for lang in LANGS:
+            page = self.text("home", lang)
+            self.assertNotIn('class="division', page, lang)                       # no software sales card on the homepage
+            later = page.split('class="section section--flush later"', 1)[1].split("</section>", 1)[0]
+            self.assertIn(html_escape(site.b2b.B2B[lang]["launch"]["later_h"], quote=False), later, lang)
+            self.assertNotIn("btn", later, lang)
+            self.assertLess(page.index('id="what-we-sell"'), page.index('class="section section--flush later"'), lang)
+            self.assertIn(site.HELLO, page.split('id="contact-us"', 1)[1].split("</section>", 1)[0], lang)
+
+    def test_prepared_photo_and_owner_slots_render_nothing_until_approved(self):
+        self.assertEqual(site.PRODUCT_PHOTOS, [])
+        self.assertIsNone(site.OWNER_SECTION)
+        for lang in LANGS:
+            page = self.text("home", lang)
+            self.assertNotIn('class="photos"', page, lang)
+            self.assertNotIn('id="owner"', page, lang)
+            self.assertNotIn("owner__photo", page, lang)                   # the registered owner's name stays in the legal data only
 
     def test_home_offers_access_and_sign_in(self):
         for lang in LANGS:
