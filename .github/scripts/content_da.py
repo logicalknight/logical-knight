@@ -122,7 +122,7 @@ CATALOGUE = {
 }
 
 SOFTWARE = {
-    "title": "Softwareudvikling, automatisering, AI og dataanalyse · Logical Knight",
+    "title": "Softwareudvikling, automatisering og dataanalyse · Logical Knight",
     "desc": "Forestil jer, at I scanner et serienummer én gang, og det så står på både reparationssedlen og pakkelisten. Det er den slags opgaver, vi udvikler software til.",
     "eyebrow": "Software",
     "h1": "Software til jeres arbejdsgange",
@@ -134,7 +134,6 @@ SOFTWARE = {
         ("Forretningsprogrammer", "Fokuserede programmer til én opgave, for eksempel tilbud, service, planlægning eller godkendelser."),
         ("Automatisering af forretningsprocesser", "Gentagne trin mellem e-mail, regneark og forretningssystemer sker automatisk, og det er tydeligt, hvad der er sket."),
         ("Dataanalyse", "Spredte filer og udtræk bliver samlet, kontrolleret og gjort til rapporter og overblik, som folk kan forstå."),
-        ("AI-løsninger", "Læsning af dokumenter, sortering af henvendelser og udkast til svar, hvor en person kontrollerer resultatet, når en beslutning betyder noget."),
         ("Systemintegration", "Webshop, regnskab, CRM og regneark bliver forbundet, så data kun tastes ind én gang og når frem, hvor de skal bruges."),
         ("Skræddersyede virksomhedssystemer", "Ordrer, lager, kunder og service i ét system, sat op på gennemprøvet forretningssoftware og tilpasset jeres måde at arbejde på."),
     ],

@@ -251,7 +251,10 @@ class Routes(unittest.TestCase):
             self.assertIn(f'id="{anchor}"', on[policy])
             self.assertIn(site.PRIVACY[lang]["note"].strip(), off[policy])
             self.assertNotIn(site.PRIVACY[lang]["note"].strip(), on[policy])
-        self.assertEqual(site.ENQUIRY_ENDPOINT, "https://enquiry.logicalknight.com/v1/enquiry")   # live since 14 Dec 2026, owner approved
+        self.assertEqual(site.ENQUIRY_ENDPOINT, "https://enquiry.logicalknight.com/v1/enquiry")
+        js = (ROOT / "assets/js/site.js").read_text(encoding="utf-8")
+        self.assertIn('division: "General Enquiry"', js)                 # the contact form is a general enquiry, not a software lead
+        self.assertNotIn('division: "Software"', js)   # live since 14 Dec 2026, owner approved
 
     def test_only_the_approved_supplier_sentences_are_exempt(self):
         """The exemption is exact: the same word anywhere else still fails, and each sentence names no supplier."""
@@ -481,7 +484,8 @@ class Commercial(unittest.TestCase):
             hrefs = {a.get("href") for a in parse(page_file(site.path("home", lang))).all("a")}
             for key in ("hardware", "catalogue", "software", "company", "contact", "imprint", "privacy"):
                 self.assertIn(site.path(key, lang), hrefs, (lang, key))
-            self.assertEqual(len(site.SOFTWARE[lang]["services"]), 7)
+            self.assertEqual(len(site.SOFTWARE[lang]["services"]), 6)          # "AI solutions" removed (owner, 21 Dec 2026)
+            self.assertNotRegex(page_file(site.path("software", lang)).read_text(encoding="utf-8"), r"\b(AI|KI)\b|AI-|KI-")
             text = " ".join(parse(page_file(site.path("software", lang))).text)
             for title, _ in site.SOFTWARE[lang]["services"]:
                 self.assertIn(title, text)

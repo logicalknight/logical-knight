@@ -262,7 +262,7 @@ CATALOGUE = {
 
 SOFTWARE = {
     "en": {
-        "title": "Software development, automation, AI and data analytics · Logical Knight",
+        "title": "Software development, automation and data analytics · Logical Knight",
         "desc": "Imagine scanning a serial number once and having it appear on the repair record and the packing list. That’s the kind of everyday task we build software for.",
         "eyebrow": "Software",
         "h1": "Software built around your work",
@@ -274,7 +274,6 @@ SOFTWARE = {
             ("Business applications", "Focused applications for one job, such as quotations, service, planning or approvals."),
             ("Business process automation", "Repetitive steps between e-mail, spreadsheets and business systems done automatically, with a clear record of what happened."),
             ("Data analytics", "Scattered files and exports brought together, checked and turned into reports and dashboards people can understand."),
-            ("AI solutions", "Reading documents, sorting requests and drafting answers, with a person checking the result wherever a decision matters."),
             ("System integration", "Shop, accounting, CRM and spreadsheets connected so data is entered once and arrives where it is needed."),
             ("Custom business management systems", "Orders, stock, customers and service in one system, set up on proven business software and adapted to how you work."),
         ],
@@ -284,7 +283,7 @@ SOFTWARE = {
         "closing": "Describe your project, your requirements and the result you want. We will tell you honestly whether we can help.",
     },
     "de": {
-        "title": "Softwareentwicklung, Automatisierung, KI und Datenanalyse · Logical Knight",
+        "title": "Softwareentwicklung, Automatisierung und Datenanalyse · Logical Knight",
         "desc": "Sie scannen eine Seriennummer einmal und sie erscheint auf dem Reparaturauftrag und der Packliste. Für solche Aufgaben entwickeln wir Software.",
         "eyebrow": "Software",
         "h1": "Software für Ihre Arbeitsabläufe",
@@ -296,7 +295,6 @@ SOFTWARE = {
             ("Geschäftsanwendungen", "Gezielte Anwendungen für eine Aufgabe, zum Beispiel Angebote, Service, Planung oder Freigaben."),
             ("Automatisierung von Geschäftsprozessen", "Wiederkehrende Schritte zwischen E-Mail, Tabellen und Geschäftssystemen laufen automatisch, mit nachvollziehbarem Protokoll."),
             ("Datenanalyse", "Verstreute Dateien und Exporte zusammenführen, prüfen und zu Auswertungen und Dashboards machen, die man versteht."),
-            ("KI-Lösungen", "Dokumente auslesen, Anfragen sortieren und Antworten vorbereiten, wobei eine Person das Ergebnis prüft, wo eine Entscheidung zählt."),
             ("Systemintegration", "Shop, Buchhaltung, CRM und Tabellen verbinden, damit Daten einmal erfasst werden und dort ankommen, wo sie gebraucht werden."),
             ("Individuelle Unternehmenssysteme", "Aufträge, Lager, Kunden und Service in einem System, eingerichtet auf bewährter Unternehmenssoftware und an Ihre Arbeitsweise angepasst."),
         ],
