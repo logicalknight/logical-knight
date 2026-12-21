@@ -9,10 +9,12 @@ PORTAL = "https://catalogue.logicalknight.com"
 B2B = {
     "en": {
         "launch": {  # owner's homepage wording, 18 Dec 2026
-            "h1": "Technology sourcing that understands your business",
-            "lede": ["Finding the right equipment at the right price takes time. When you’re buying for resale, every euro matters.",
-                     "At Logical Knight, we help businesses source used and refurbished technology from European wholesalers. We compare prices, specifications and equipment conditions to find options that make commercial sense for your business.",
-                     "Whether you’re looking for ten laptops, fifty smartphones or a regular supply of equipment, we’d like to hear what you need."],
+            "h1": "Hardware for resellers in Africa",
+            "lede": ["When a customer asks you for ten laptops, you need to know more than the model and the price. Do they come with chargers? What condition are the screens in? Will there still be room for you to earn something when they arrive?",
+                     "We started Logical Knight to make those questions easier to answer. We bring offers from European suppliers together in one private catalogue for resellers in Africa. You can compare the devices, see what is included and check whether ordering more brings the price down.",
+                     "Request catalogue access with your business email. Once we approve your account, sign in and choose the models and quantities you need. We'll confirm availability and the terms in writing before you commit. If you can't find a model, send us your list."],
+            "volume_h": "Ordering more",
+            "volume": ["Some offers have a lower unit price from a stated quantity, for example from 20 units of the same model. In the catalogue each product shows the minimum order, the quantity from which the lower price applies, the reduced price per unit and how long it is valid. Your quotation request shows the unit price, the saving and the total before you send it.", "Quantity prices apply to one product line at a time and are not combined with other discounts. Specific prices and deals are visible only after we approve your account.", "We source from several suppliers, so prices and availability can change during the week. Check back weekly for new offers. If something fits your budget, send us the quantity you need and we'll check it for you."],
             "why_h": "Why work with us?",
             "why": [("We understand that you need to make a profit.", "Buying equipment is only part of your business. You still have transportation costs, operating expenses and customers of your own. We keep that in mind when putting together an offer."),
                     ("We do the searching for you.", "Instead of spending hours contacting different wholesalers and comparing stock lists, send us your requirements and we’ll do the groundwork."),
@@ -136,10 +138,12 @@ B2B = {
     },
     "de": {
         "launch": {
-            "h1": "Beschaffung von IT-Geräten, die Ihr Geschäft versteht",
-            "lede": ["Die richtigen Geräte zum richtigen Preis zu finden, kostet Zeit. Wer für den Wiederverkauf einkauft, muss mit jedem Euro rechnen.",
-                     "Logical Knight hilft Unternehmen, gebrauchte und generalüberholte Technik von europäischen Großhändlern zu beschaffen. Wir vergleichen Preise, Ausstattung und Zustand und suchen Angebote, die sich für Ihr Geschäft rechnen.",
-                     "Ob Sie zehn Laptops, fünfzig Smartphones oder regelmäßig Geräte brauchen: Erzählen Sie uns, was Sie suchen."],
+            "h1": "Hardware für Wiederverkäufer in Afrika",
+            "lede": ["Wenn ein Kunde zehn Laptops bei Ihnen bestellt, reichen Modell und Preis nicht aus. Sind Netzteile dabei? In welchem Zustand sind die Bildschirme? Bleibt Ihnen noch etwas übrig, wenn die Geräte ankommen?",
+                     "Wir haben Logical Knight gegründet, damit diese Fragen leichter zu beantworten sind. Wir bringen Angebote europäischer Lieferanten in einem privaten Katalog für Wiederverkäufer in Afrika zusammen. Sie können die Geräte vergleichen, sehen, was dazugehört, und prüfen, ob eine größere Menge den Preis senkt.",
+                     "Beantragen Sie den Katalogzugang mit Ihrer geschäftlichen E-Mail-Adresse. Sobald wir Ihr Konto freigegeben haben, melden Sie sich an und wählen Modelle und Stückzahlen. Wir bestätigen Verfügbarkeit und Bedingungen schriftlich, bevor Sie sich festlegen. Finden Sie ein Modell nicht, schicken Sie uns Ihre Liste."],
+            "volume_h": "Größere Mengen",
+            "volume": ["Manche Angebote haben ab einer genannten Stückzahl einen niedrigeren Stückpreis, zum Beispiel ab 20 Geräten desselben Modells. Im Katalog steht bei jedem Produkt die Mindestmenge, ab welcher Stückzahl der niedrigere Preis gilt, der reduzierte Stückpreis und wie lange er gilt. Ihre Angebotsanfrage zeigt Stückpreis, Ersparnis und Gesamtbetrag, bevor Sie sie absenden.", "Mengenpreise gelten jeweils für eine Produktzeile und werden nicht mit anderen Rabatten kombiniert. Konkrete Preise und Angebote sehen Sie erst, nachdem wir Ihr Konto freigegeben haben.", "Wir kaufen bei mehreren Lieferanten ein, deshalb können sich Preise und Verfügbarkeit im Laufe der Woche ändern. Schauen Sie jede Woche nach neuen Angeboten. Wenn etwas in Ihr Budget passt, nennen Sie uns die gewünschte Stückzahl und wir prüfen es für Sie."],
             "why_h": "Warum mit uns arbeiten?",
             "why": [("Wir wissen, dass Sie Gewinn machen müssen.", "Der Einkauf ist nur ein Teil Ihres Geschäfts. Dazu kommen Transport, laufende Kosten und Ihre eigenen Kunden. Das berücksichtigen wir, wenn wir ein Angebot zusammenstellen."),
                     ("Wir übernehmen die Suche.", "Statt stundenlang Großhändler anzuschreiben und Bestandslisten zu vergleichen, schicken Sie uns Ihre Anforderungen, und wir erledigen die Vorarbeit."),
@@ -263,10 +267,12 @@ B2B = {
     },
     "da": {
         "launch": {
-            "h1": "Indkøb af it-udstyr, der forstår din forretning",
-            "lede": ["Det tager tid at finde det rigtige udstyr til den rigtige pris. Når du køber til videresalg, tæller hver euro.",
-                     "Logical Knight hjælper virksomheder med at skaffe brugt og istandsat teknologi fra europæiske grossister. Vi sammenligner priser, specifikationer og stand for at finde løsninger, der giver mening for din forretning.",
-                     "Uanset om du søger ti bærbare, halvtreds smartphones eller fast levering af udstyr, vil vi gerne høre, hvad du har brug for."],
+            "h1": "Hardware til forhandlere i Afrika",
+            "lede": ["Når en kunde beder dig om ti bærbare, skal du vide mere end model og pris. Følger der opladere med? Hvordan ser skærmene ud? Er der stadig plads til, at du kan tjene noget, når de kommer frem?",
+                     "Vi startede Logical Knight for at gøre de spørgsmål nemmere at besvare. Vi samler tilbud fra europæiske leverandører i ét privat katalog for forhandlere i Afrika. Du kan sammenligne enhederne, se hvad der følger med, og tjekke om en større mængde giver en lavere pris.",
+                     "Ansøg om adgang til kataloget med din firmamail. Når vi har godkendt din konto, logger du ind og vælger de modeller og antal, du har brug for. Vi bekræfter tilgængelighed og vilkår skriftligt, før du binder dig. Hvis du ikke kan finde en model, så send os din liste."],
+            "volume_h": "Når du køber flere",
+            "volume": ["Nogle tilbud har en lavere stykpris fra et bestemt antal, for eksempel fra 20 enheder af samme model. I kataloget står der ved hvert produkt mindste ordre, fra hvilket antal den lavere pris gælder, den nedsatte stykpris og hvor længe den gælder. Din tilbudsanmodning viser stykpris, besparelse og total, før du sender den.", "Mængdepriser gælder for én produktlinje ad gangen og kombineres ikke med andre rabatter. Konkrete priser og aftaler kan du først se, når vi har godkendt din konto.", "Vi køber ind hos flere leverandører, så priser og tilgængelighed kan ændre sig i løbet af ugen. Kig forbi hver uge for nye tilbud. Hvis noget passer til dit budget, så send os det antal, du har brug for, og vi undersøger det for dig."],
             "why_h": "Hvorfor arbejde med os?",
             "why": [("Vi ved, at du skal tjene penge.", "Indkøbet er kun en del af din forretning. Du har også fragt, driftsomkostninger og dine egne kunder. Det tager vi højde for, når vi sammensætter et tilbud."),
                     ("Vi gør søgearbejdet for dig.", "I stedet for at bruge timer på at kontakte grossister og sammenligne lagerlister, sender du os dine krav, og vi klarer forarbejdet."),

@@ -27,6 +27,19 @@ STALE = ("Logical Knights", "Applied technology", "angewandte Technik", "Private
          "Agent Research", "x402", "mark-64.png", "og.png", "instrument-sans", "logo_clean")
 
 
+from html import escape as html_escape  # noqa: E402
+
+# Owner-approved sentences (21 Dec 2026) that say "suppliers" generically. Everything else on the hardware pages is still
+# checked for supplier, price list and margin wording.
+APPROVED_SUPPLIER_SENTENCES = [
+    site.b2b.B2B["en"]["launch"]["lede"][1].split(". ")[1] + ".",
+    site.b2b.B2B["de"]["launch"]["lede"][1].split(". ")[1] + ".",
+    site.b2b.B2B["da"]["launch"]["lede"][1].split(". ")[1] + ".",
+    site.b2b.B2B["en"]["launch"]["volume"][2].split(". ")[0] + ".",
+    site.b2b.B2B["de"]["launch"]["volume"][2].split(". ")[0] + ".",
+    site.b2b.B2B["da"]["launch"]["volume"][2].split(". ")[0] + ".",
+]
+
 class Doc(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -240,12 +253,22 @@ class Routes(unittest.TestCase):
             self.assertNotIn(site.PRIVACY[lang]["note"].strip(), on[policy])
         self.assertEqual(site.ENQUIRY_ENDPOINT, "https://enquiry.logicalknight.com/v1/enquiry")   # live since 14 Dec 2026, owner approved
 
+    def test_only_the_approved_supplier_sentences_are_exempt(self):
+        """The exemption is exact: the same word anywhere else still fails, and each sentence names no supplier."""
+        self.assertEqual(len(APPROVED_SUPPLIER_SENTENCES), 6)
+        for s in APPROVED_SUPPLIER_SENTENCES:
+            self.assertNotRegex(s, r"(?i)price list|purchase price|margin|marge|avance|€|\d+ ?%")
+        self.assertRegex("Our supplier is X.", r"(?i)\bsupplier")
+
     def test_no_commercial_secrets_in_published_pages(self):
         for f in html_files():
             rel = f.relative_to(ROOT).as_posix()
             if not any(k in rel for k in ("hardware", "software/", "kontakt", "contact")) and rel not in ("index.html", "de/index.html", "da/index.html"):
                 continue
-            self.assertNotRegex(f.read_text(encoding="utf-8"), r"(?i)einkaufspreis|purchase price|\bsupplier|\blieferant|\bmarge\b|profit margin|price list|preisliste|\bleverandør|indkøbspris|\bavance\b|dækningsbidrag|prisliste", rel)
+            text = f.read_text(encoding="utf-8")
+            for approved in APPROVED_SUPPLIER_SENTENCES:       # the owner's own wording (21 Dec 2026): generic, no names
+                text = text.replace(html_escape(approved, quote=False), "")
+            self.assertNotRegex(text, r"(?i)einkaufspreis|purchase price|\bsupplier|\blieferant|\bmarge\b|profit margin|price list|preisliste|\bleverandør|indkøbspris|\bavance\b|dækningsbidrag|prisliste", rel)
 
 
 class Links(unittest.TestCase):
@@ -723,8 +746,8 @@ class BusinessCustomerPages(unittest.TestCase):
             self.assertIn(site.b2b.B2B[lang]["launch"]["why_h"], re.sub(r"<[^>]+>", "", sec))
 
     def test_homepage_opens_with_the_owners_wording_and_both_buttons(self):
-        self.assertIn("Technology sourcing that understands your business", self.text("home", "en"))
-        self.assertIn("every euro matters", self.text("home", "en"))
+        self.assertIn("Hardware for resellers in Africa", self.text("home", "en"))
+        self.assertIn("send us your list.", self.text("home", "en"))
         for lang in LANGS:
             hero = self.text("home", lang).split('class="hero"', 1)[1].split("</section>", 1)[0]
             self.assertIn(site.b2b.PORTAL + "/login", hero, lang)

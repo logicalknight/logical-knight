@@ -116,8 +116,8 @@ UI = {
     "en": {
         "skip": "Skip to content", "home": "home", "primary": "Main", "menu": "Menu", "lang_label": "Language",
         "nav": [("hardware", "Hardware"), ("buying", "How buying works"), ("software", "Software"), ("company", "Company"), ("contact", "Contact")],
-        "cta": "Request a quotation", "tagline": "Refurbished hardware. Practical software.",
-        "how": "How we build", "catalogue": "Catalogue", "services": "Software services",
+        "cta": "Request a quotation", "tagline": "Refurbished hardware for resellers.", "contact_q": "Ask a question",
+        "how": "How we build", "catalogue": "Catalogue", "services": "Software services (coming later)",
         "f_company": "Company", "f_hardware": "Hardware", "f_software": "Software", "f_legal": "Legal", "privacy": "Privacy",
         "imprint": "Legal notice",
         "rights": "All rights reserved.", "privacy_settings": "Privacy settings", "footer_label": "Footer",
@@ -125,8 +125,8 @@ UI = {
     "de": {
         "skip": "Zum Inhalt", "home": "Startseite", "primary": "Hauptnavigation", "menu": "Menü", "lang_label": "Sprache",
         "nav": [("hardware", "Hardware"), ("buying", "So kaufen Sie"), ("software", "Software"), ("company", "Unternehmen"), ("contact", "Kontakt")],
-        "cta": "Angebot anfordern", "tagline": "Generalüberholte Hardware. Praktische Software.",
-        "how": "So arbeiten wir", "catalogue": "Katalog", "services": "Software-Leistungen",
+        "cta": "Angebot anfordern", "tagline": "Generalüberholte Hardware für Wiederverkäufer.", "contact_q": "Frage stellen",
+        "how": "So arbeiten wir", "catalogue": "Katalog", "services": "Software-Leistungen (kommt später)",
         "f_company": "Unternehmen", "f_hardware": "Hardware", "f_software": "Software", "f_legal": "Rechtliches", "privacy": "Datenschutz",
         "imprint": "Impressum",
         "rights": "Alle Rechte vorbehalten.", "privacy_settings": "Datenschutz-Einstellungen", "footer_label": "Fußbereich",
@@ -334,8 +334,11 @@ def home(lang: str) -> str:
         </article>'''
     hw = division("hardware", c["hw_h"], c["hw"], (c["hw_cta1"], path("catalogue", lang)) if LISTINGS else (UI[lang]["cta"], path("catalogue", lang)), (c["hw_cta2"], path("hardware", lang)),
                   [pick(CATEGORIES[k], lang) for k in CATEGORIES])
-    sw = division("software", c["sw_h"], c["sw"], (c["sw_cta1"], path("software", lang)), (c["sw_cta2"], path("contact", lang)),
-                  [t for t, _ in SOFTWARE[lang]["services"]])
+    sw = f'''        <article class="division division--software" data-reveal>
+          <h3 class="division__title"><a href="{path("software", lang)}">{c["sw_h"]}</a> <span class="badge">{SOFTWARE[lang]["coming"]}</span></h3>
+          <p class="division__text">{e(SOFTWARE[lang]["coming_text"])}</p>
+          <p><a class="link-arrow" href="{path("software", lang)}">{c["sw_cta1"]}</a></p>
+        </article>'''          # software is not sold yet (owner, 21 Dec 2026): no project calls
     main = f'''  <main id="main">
     <section class="hero" aria-labelledby="hero-title">
 
@@ -349,6 +352,13 @@ def home(lang: str) -> str:
           <a class="btn btn--secondary" href="{b2b.PORTAL}/login">{x["login"]}</a>
         </p>
         <p><a class="link-arrow" href="{path("buying", lang)}">{x["home_how"]}</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="ordering-more" aria-labelledby="volume-title">
+      <div class="container company-band__inner" data-reveal>
+        <h2 id="volume-title" class="h-xl">{e(x["launch"]["volume_h"])}</h2>
+        <div class="prose prose--lg">{"".join(f"<p>{e(t)}</p>" for t in x["launch"]["volume"])}</div>
       </div>
     </section>
 
@@ -700,10 +710,9 @@ def catalogue(lang: str, listings: list[dict] | None = None) -> str:
 def software(lang: str) -> str:
     c = SOFTWARE[lang]
     services = '<ul class="ruled">' + "".join(f"<li><h3>{e(h)}</h3><p>{e(p)}</p></li>" for h, p in c["services"]) + "</ul>"
-    extra = (f'\n        <p class="btn-row"><a class="btn btn--primary" href="{path("contact", lang)}">{c["cta1"]}</a>'
-             f' <a class="btn btn--secondary" href="#how">{c["cta2"]}</a></p>')
+    extra = f'\n        <p class="notice"><strong>{c["coming"]}.</strong> {e(c["coming_text"])}</p>'   # no sales call until it opens
     main = f'''  <main id="main">
-{page_head(c["eyebrow"], e(c["h1"]), b(c["lede"]), extra)}
+{page_head(c["eyebrow"] + " · " + c["coming"], e(c["h1"]), b(c["lede"]), extra)}
     <section class="section section--flush" aria-labelledby="services-title">
       <div class="container">
         <h2 id="services-title" class="h-lg section-title">{c["services_h"]}</h2>
@@ -718,7 +727,6 @@ def software(lang: str) -> str:
       </div>
     </section>
 
-{closing(c["closing_h"], c["closing"], (c["cta1"], path("contact", lang)))}
   </main>
 '''
     return page(lang, "software", c["title"], c["desc"], main, "software")
@@ -752,8 +760,8 @@ COMPANY = {
         "how_h": "How we build",
         "how_lede": "Projects start small, go to real users early, and get better from what we learn.",
         "details_h": "Company details",
-        "cta_h": "Have a problem worth solving?",
-        "cta_text": "Tell us what is not working. We read every message and reply by e-mail.",
+        "cta_h": "Looking for hardware?",
+        "cta_text": "Send us the models and quantities you need. We reply by e-mail.",
         "cta": "Describe your project", "cta2": "Request a hardware quotation",
     },
     "de": {
@@ -779,8 +787,8 @@ COMPANY = {
         "how_h": "So arbeiten wir",
         "how_lede": "Projekte fangen klein an, kommen früh zu echten Nutzern und werden mit dem besser, was wir dabei lernen.",
         "details_h": "Angaben zum Unternehmen",
-        "cta_h": "Haben Sie ein Problem, das sich zu lösen lohnt?",
-        "cta_text": "Schildern Sie uns, was nicht funktioniert. Wir lesen jede Nachricht und antworten per E-Mail.",
+        "cta_h": "Sie suchen Hardware?",
+        "cta_text": "Senden Sie uns Modelle und Stückzahlen. Wir antworten per E-Mail.",
         "cta": "Projekt beschreiben", "cta2": "Hardware-Angebot anfordern",
     },
 }
@@ -843,7 +851,7 @@ def company(lang: str) -> str:
       </div>
     </section>
 
-{closing(c["cta_h"], c["cta_text"], (c["cta"], path("contact", lang)), (c["cta2"], path("catalogue", lang) + "#quote"))}
+{closing(c["cta_h"], c["cta_text"], (c["cta2"], path("catalogue", lang) + "#quote"), (UI[lang]["contact_q"], path("contact", lang)))}
   </main>
 '''
     return page(lang, "company", c["title"], c["desc"], main, "company")

@@ -436,3 +436,8 @@ main, .site-footer { position: relative; z-index: 1; }
 .faq__item { border-bottom: 1px solid var(--border); }
 .faq__item summary { cursor: pointer; padding: var(--space-4) 0; font-weight: var(--weight-medium); font-size: var(--text-lg); color: var(--text); }
 .faq__item p { color: var(--text-secondary); margin: 0 0 var(--space-4); }
+
+/* Software is not sold yet (21 Dec 2026): status label and notice */
+.badge { display: inline-block; margin-left: .5rem; padding: .1rem .55rem; border-radius: 999px; font-size: .75rem; font-weight: 600;
+  vertical-align: middle; background: var(--tint, #eef1f5); color: var(--ink-2, #3b4350); border: 1px solid var(--line, #d6dbe3); }
+.notice { margin-top: 1rem; padding: .75rem 1rem; border-left: 3px solid var(--line, #d6dbe3); background: var(--tint, #eef1f5); max-width: 46rem; }

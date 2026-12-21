@@ -23,8 +23,8 @@ GRADES = {
 UI = {
     "skip": "Gå til indhold", "home": "forside", "primary": "Hovedmenu", "menu": "Menu", "lang_label": "Sprog",
     "nav": [("hardware", "Hardware"), ("buying", "Sådan køber du"), ("software", "Software"), ("company", "Virksomheden"), ("contact", "Kontakt")],
-    "cta": "Få et tilbud", "tagline": "Istandsat hardware. Praktisk software.",
-    "how": "Sådan arbejder vi", "catalogue": "Katalog", "services": "Softwareydelser",
+    "cta": "Få et tilbud", "tagline": "Istandsat hardware til forhandlere.", "contact_q": "Stil et spørgsmål",
+    "how": "Sådan arbejder vi", "catalogue": "Katalog", "services": "Softwareydelser (kommer senere)",
     "f_company": "Virksomheden", "f_hardware": "Hardware", "f_software": "Software", "f_legal": "Juridisk", "privacy": "Privatlivspolitik",
     "imprint": "Juridiske oplysninger",
     "rights": "Alle rettigheder forbeholdes.", "privacy_settings": "Privatlivsindstillinger", "footer_label": "Sidefod",
@@ -41,7 +41,7 @@ HOME2 = {
     "hw_h": "Hardware", "hw": "Vi finder istandsatte bærbare, computere, smartphones og tablets. Hvis en anden model kan opfylde jeres krav til en bedre pris, forklarer vi forskellene og viser den separat.",
     "hw_cta1": "Se kataloget", "hw_cta2": "Om vores hardware",
     "sw_h": "Software", "sw": "Vi udvikler også software til virksomheder, der vil bruge mindre tid på gentaget arbejde, for eksempel at klargøre produktdata, holde styr på udstyr eller samle oplysninger fra flere systemer. Hvis noget i jeres hverdag tager længere tid, end det burde, så fortæl os, hvordan I gør det i dag.",
-    "sw_cta1": "Vores softwareydelser", "sw_cta2": "Fortæl os om projektet",
+    "sw_cta1": "Vores softwareydelser (kommer senere)", "sw_cta2": "Fortæl os om projektet",
     "quote_h": "Sådan får I et tilbud",
     "quote_lede": "Start med model og antal. Vi undersøger, hvad der er tilgængeligt, før I beslutter jer.",
 }
@@ -127,7 +127,7 @@ SOFTWARE = {
     "eyebrow": "Software",
     "h1": "Software til jeres arbejdsgange",
     "lede": "Forestil jer, at I scanner et serienummer én gang, og det så står på både reparationssedlen og pakkelisten. Det er den slags opgaver, vi udvikler software til.",
-    "cta1": "Fortæl os om projektet", "cta2": "Sådan arbejder vi",
+    "cta1": "Fortæl os om projektet", "cta2": "Sådan arbejder vi", "coming": "Kommer senere", "coming_text": "Vores softwareydelser er endnu ikke åbne for nye projekter. Siden beskriver, hvad vi planlægger at tilbyde. Indtil videre koncentrerer vi os om hardware til forhandlere.",
     "services_h": "Det gør vi",
     "services": [
         ("Skræddersyet softwareudvikling", "Webapplikationer og interne værktøjer efter jeres krav, fra den første lille version til daglig brug."),
@@ -167,8 +167,8 @@ COMPANY = {
     "how_h": "Sådan arbejder vi",
     "how_lede": "Projekter starter i det små, kommer tidligt ud til rigtige brugere og bliver bedre af det, vi lærer.",
     "details_h": "Virksomhedsoplysninger",
-    "cta_h": "Har I et problem, der er værd at løse?",
-    "cta_text": "Fortæl os, hvad der ikke fungerer. Vi læser alle beskeder og svarer på e-mail.",
+    "cta_h": "Leder du efter hardware?",
+    "cta_text": "Send os de modeller og antal, du har brug for. Vi svarer på e-mail.",
     "cta": "Fortæl os om projektet", "cta2": "Få et tilbud på hardware",
 }
 
