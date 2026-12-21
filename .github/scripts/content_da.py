@@ -22,7 +22,7 @@ GRADES = {
 
 UI = {
     "skip": "Gå til indhold", "home": "forside", "primary": "Hovedmenu", "menu": "Menu", "lang_label": "Sprog",
-    "nav": [("hardware", "Hardware"), ("software", "Software"), ("company", "Virksomheden"), ("contact", "Kontakt")],
+    "nav": [("hardware", "Hardware"), ("buying", "Sådan køber du"), ("software", "Software"), ("company", "Virksomheden"), ("contact", "Kontakt")],
     "cta": "Få et tilbud", "tagline": "Istandsat hardware. Praktisk software.",
     "how": "Sådan arbejder vi", "catalogue": "Katalog", "services": "Softwareydelser",
     "f_company": "Virksomheden", "f_hardware": "Hardware", "f_software": "Software", "f_legal": "Juridisk", "privacy": "Privatlivspolitik",
@@ -33,14 +33,14 @@ UI = {
 
 
 HOME2 = {
-    "title": "Logical Knight | Brugt IT og skræddersyet software",
-    "desc": "Vi finder brugte computere, telefoner og andet udstyr til virksomheder. Vi udvikler også software til blandt andet lagerstyring og reparationer.",
-    "h1": "Brugt IT og skræddersyet software",
-    "lede": "Vi finder brugte computere, telefoner og andet udstyr til virksomheder. Vi udvikler også software til blandt andet lagerstyring og reparationer.",
+    "title": "Logical Knight | Brugt IT-udstyr til virksomheder og forhandlere",
+    "desc": "Vi hjælper virksomheder og forhandlere med at finde istandsatte bærbare, computere, smartphones og tablets. Skriv, hvilke modeller og hvor mange I har brug for, så udarbejder vi et tilbud.",
+    "h1": "Brugt IT-udstyr til virksomheder og forhandlere",
+    "lede": "Når en virksomhed køber brugt udstyr, handler det om mere end en god pris. I skal også vide, hvilken stand enhederne er i, hvad der følger med, og om antallet passer til jeres behov. Se udvalgte produkter i vores katalog, eller send os en liste over det, I leder efter.",
     "divisions_h": "Hvad har I brug for?",
-    "hw_h": "Hardware", "hw": "Leder I efter ti ens bærbare? Skriv gerne model, RAM og diskstørrelse. Finder vi et billigere alternativ, viser vi det separat.",
+    "hw_h": "Hardware", "hw": "Vi finder istandsatte bærbare, computere, smartphones og tablets. Hvis en anden model kan opfylde jeres krav til en bedre pris, forklarer vi forskellene og viser den separat.",
     "hw_cta1": "Se kataloget", "hw_cta2": "Om vores hardware",
-    "sw_h": "Software", "sw": "Kopierer I ordrer fra mails til et regneark hver morgen? Vis os et eksempel, så kan vi sammen se på, hvilke trin der kan automatiseres.",
+    "sw_h": "Software", "sw": "Vi udvikler også software til virksomheder, der vil bruge mindre tid på gentaget arbejde, for eksempel at klargøre produktdata, holde styr på udstyr eller samle oplysninger fra flere systemer. Hvis noget i jeres hverdag tager længere tid, end det burde, så fortæl os, hvordan I gør det i dag.",
     "sw_cta1": "Vores softwareydelser", "sw_cta2": "Fortæl os om projektet",
     "quote_h": "Sådan får I et tilbud",
     "quote_lede": "Start med model og antal. Vi undersøger, hvad der er tilgængeligt, før I beslutter jer.",
@@ -53,7 +53,7 @@ HOME = {
               ("Test", "Rigtige brugere prøver den med rigtigt arbejde. Det er her, vi lærer mest."),
               ("Forbedr", "Vi retter det, der er uklart, beholder det, der virker, og bygger videre derfra.")],
     "company_h": "Hvem står bag Logical Knight?",
-    "company": ["Vi er en lille virksomhed i Danmark. Skriv direkte til os, hvis I har spørgsmål til et tilbud eller et softwareprojekt."],
+    "company": ["Logical Knight er en lille virksomhed i Sønderborg. Vores kunder skal vide, hvad de køber, hvad der følger med, og hvad de betaler for. Skriv direkte til os, hvis I har spørgsmål til et tilbud eller et softwareprojekt."],
     "company_cta": "Mere om virksomheden",
 }
 
@@ -67,15 +67,16 @@ HARDWARE = {
     "how0_nolist": "Fortæl os, hvilke modeller I har brug for, eller beskriv, hvad udstyret skal bruges til.",
     "cats_h": "Det leverer vi",
     "grades_h": "Stand",
-    "grades_lede": "Fortæl os, hvilken stand I foretrækker. Standen beskriver udseendet; den stand, der gælder, står i jeres tilbud.",
-    "how_h": "Sådan får I et tilbud",
-    "how": [("Vælg", "Vælg modeller i kataloget, eller beskriv, hvad I har brug for."),
-            ("Spørg", "Send forespørgslen med antal og den stand, I foretrækker."),
-            ("Tilbud", "Vi bekræfter, hvad vi kan levere, og sender et skriftligt tilbud med pris, stand og vilkår."),
-            ("Bestil", "I bestemmer. Intet er bestilt, før I accepterer tilbuddet.")],
+    "grades_lede": "Istandsat udstyr kan se forskelligt ud. Standen beskriver udseendet; kendte fejl, udskiftede dele og manglende tilbehør oplyser vi særskilt, og den stand, der gælder, står i jeres tilbud. Skriv gerne, hvis I har krav til batteritilstand, tastaturlayout, SIM-type eller dokumentation for datasletning.",
+    "how_h": "Sådan foregår et køb",
+    "how": [("Fortæl os, hvad I har brug for", "Send os de modeller, specifikationer og antal, I søger. Er I i tvivl om modellen, så skriv, hvad udstyret skal bruges til."),
+            ("Vi undersøger tilgængeligheden", "Vi gennemgår det tilgængelige udstyr, stand, specifikationer og handelsvilkår."),
+            ("I modtager et tilbud", "Vi udarbejder et skriftligt tilbud med produkter, priser, medfølgende tilbehør og gældende vilkår."),
+            ("Bekræft ordren", "Gennemgå tilbuddet, og sig til, hvis noget skal ændres. Vi bekræfter den endelige tilgængelighed og ordredetaljerne, før vi går videre."),
+            ("Levering og hjælp bagefter", "Når de aftalte betingelser er opfyldt, sørger vi for de næste skridt i jeres ordre og hjælper gerne med spørgsmål om udstyret.")],
     "who_h": "Hvem vi leverer til",
-    "who": ["Virksomheder, der udstyrer teams og kontorer.", "Skoler og organisationer.", "Forhandlere, der køber større mængder."],
-    "note": "Priser, tilgængelighed og vilkår oplyses kun i det enkelte skriftlige tilbud. Hjemmesiden viser hverken priser eller lagerbeholdning.",
+    "who": ["Virksomheder, der udstyrer teams og kontorer.", "Skoler og organisationer.", "Forhandlere i Europa og på internationale markeder, også i Afrika. Køber I til videresalg, så send os modeller, antal, budget og destinationsland; passer en anden model bedre til jeres marked, viser vi den separat."],
+    "note": "Internationale ordrer vurderes enkeltvis: tilgængelighed, betalingsvilkår, levering og gældende omkostninger bekræftes, før en ordre accepteres. Priser og vilkår oplyses kun i det enkelte skriftlige tilbud. Hjemmesiden viser hverken priser eller lagerbeholdning.",
     "closing_h": "Ved I, hvad I har brug for?", "closing": "Send os modeller og antal. Vi svarer på e-mail.",
 }
 
@@ -113,7 +114,7 @@ CATALOGUE = {
         "title": "Få et tilbud på istandsat hardware · Logical Knight",
         "desc": "Skriv for eksempel, at I søger ti HP EliteBook 840 G8 med 16 GB RAM og opladere. Fortæl os gerne, om andre modeller også kan bruges.",
         "eyebrow": "Forespørgsel på hardware", "h1": "Få et tilbud på udstyr",
-        "lede": "Skriv for eksempel, at I søger ti HP EliteBook 840 G8 med 16 GB RAM og opladere. Fortæl os gerne, om andre modeller også kan bruges.",
+        "lede": "I behøver ikke en detaljeret specifikation. Model, antal og et omtrentligt budget er nok, for eksempel: 10 HP EliteBook med 16 GB RAM og 256 GB SSD, stand B eller bedre, med oplader.",
         "cats_h": "Vælg en kategori", "message": "Hvad har I brug for?",
         "message_hint": "For eksempel: 20 bærbare computere med 14-tommer skærm, 16 GB RAM og dansk tastatur, stand A eller B.",
         "err_items": "Beskriv venligst kort, hvad I har brug for.",
@@ -145,10 +146,10 @@ SOFTWARE = {
 
 COMPANY = {
     "title": "Virksomheden · Logical Knight",
-    "desc": "Vi hjælper virksomheder med at købe brugt IT og udvikler værktøjer til det daglige arbejde. I kan bruge os til begge dele eller bare det ene.",
+    "desc": "Logical Knight er en lille virksomhed i Sønderborg. Vi hjælper virksomheder og forhandlere med at finde brugt IT-udstyr, der passer, og vi udvikler software til det daglige arbejde.",
     "eyebrow": "Virksomheden",
     "h1": "Om Logical Knight",
-    "lede": "Vi hjælper virksomheder med at købe brugt IT og udvikler værktøjer til det daglige arbejde. I kan bruge os til begge dele eller bare det ene.",
+    "lede": "Logical Knight er en lille virksomhed i Sønderborg. Vi hjælper virksomheder og forhandlere med at finde brugt IT-udstyr, der passer, og vi udvikler software til det daglige arbejde. Nogle gange giver den nyeste model mening; andre gange klarer en lidt ældre model opgaven lige så godt til en langt lavere pris.",
     "why_h": "Derfor findes vi",
     "why": ["Meget vigtigt arbejde foregår stadig i regneark, e-mails og folks hukommelse. Stor software er ofte for bred, for dyr eller for svær at tilpasse til én bestemt opgave. Så ender folk med at arbejde uden om deres værktøjer i stedet for med dem.",
             "Vi mener, der er plads til software, der gør én ting godt, forklarer sig selv og er ærlig om, hvad den kan og ikke kan."],

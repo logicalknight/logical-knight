@@ -698,5 +698,73 @@ class Analytics(unittest.TestCase):
                     self.assertFalse([k for k in a if k.startswith("data-umami-event-")], "no event properties")
 
 
+class BusinessCustomerPages(unittest.TestCase):
+    """How buying works, international buyers, catalogue access, sourcing requests, FAQ (staged 18 Dec 2026)."""
+    KEYS = ("buying", "international", "access", "sourcing", "faq")
+
+    def text(self, key, lang):
+        return page_file(site.path(key, lang)).read_text(encoding="utf-8")
+
+    def test_every_page_exists_in_every_language(self):
+        for key in self.KEYS:
+            for lang in LANGS:
+                self.assertTrue(page_file(site.path(key, lang)).exists(), (key, lang))
+
+    def test_faq_answers_all_nineteen_questions_in_every_language(self):
+        for lang in LANGS:
+            self.assertEqual(self.text("faq", lang).count('<details class="faq__item">'), 19, lang)
+
+    def test_homepage_says_why_to_work_with_us_in_three_points(self):
+        for lang in LANGS:
+            page = self.text("home", lang)
+            self.assertIn('id="why-buy"', page, lang)
+            sec = page.split('id="why-buy"', 1)[1].split("</section>", 1)[0]
+            self.assertEqual(sec.count("<li>"), 3, lang)
+            self.assertIn(site.b2b.B2B[lang]["launch"]["why_h"], re.sub(r"<[^>]+>", "", sec))
+
+    def test_homepage_opens_with_the_owners_wording_and_both_buttons(self):
+        self.assertIn("Technology sourcing that understands your business", self.text("home", "en"))
+        self.assertIn("every euro matters", self.text("home", "en"))
+        for lang in LANGS:
+            hero = self.text("home", lang).split('class="hero"', 1)[1].split("</section>", 1)[0]
+            self.assertIn(site.b2b.PORTAL + "/login", hero, lang)
+            self.assertIn(site.b2b.B2B[lang]["access_cta"], hero, lang)
+
+    def test_homepage_explains_international_buyers_and_six_buying_steps(self):
+        for lang in LANGS:
+            page = self.text("home", lang)
+            self.assertIn('id="international"', page, lang)
+            steps = page.split('id="how-buying-works"', 1)[1].split("</section>", 1)[0]
+            self.assertEqual(steps.count('class="steps__n"'), 6, lang)
+            self.assertIn(site.b2b.PORTAL + "/login", steps, lang)
+
+    def test_registration_goes_to_the_catalogue_site_only(self):
+        for lang in LANGS:
+            page = self.text("access", lang)
+            self.assertIn(site.b2b.PORTAL + "/register", page)
+            self.assertNotIn("<form", page, "the website itself collects no registration data")
+
+    def test_no_stock_delivery_or_payment_promises(self):
+        bad = re.compile(r"in stock now|ships? (today|within)|guaranteed delivery|delivery within \\d|\\d+[- ]day (warranty|returns?)|"
+                         r"we accept (paypal|visa|mastercard|card)|always the cheapest|lowest prices?", re.I)
+        for key in self.KEYS + ("home", "hardware"):
+            for lang in LANGS:
+                self.assertIsNone(bad.search(self.text(key, lang)), (key, lang))
+
+    def test_home_offers_access_and_sign_in(self):
+        for lang in LANGS:
+            page = self.text("home", lang)
+            self.assertIn(f'href="{site.path("access", lang)}"', page)
+            self.assertIn(site.b2b.PORTAL + "/login", page)
+
+    def test_condition_section_on_the_hardware_page(self):
+        for lang in LANGS:
+            page = self.text("hardware", lang)
+            self.assertIn('id="condition"', page)
+            sec = page[page.index('id="condition"'):]
+            sec = sec[:sec.index("</section>")]
+            self.assertEqual(sec.count("<strong>"), len(site.b2b.B2B[lang]["condition"]["items"]), lang)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

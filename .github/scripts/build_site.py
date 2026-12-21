@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import company_identity as identity
+import content_b2b as b2b
 import content_da as da
 from content_divisions import (CATALOGUE, CATEGORIES, DEMO_LISTINGS, ENQUIRY_ENDPOINT, GRADES, GRADES_NOTE,
                                GRADES_PROVISIONAL, HARDWARE, HOME2, PUBLISHED_LISTINGS, SOFTWARE)
@@ -67,6 +68,11 @@ ROUTES = {
     "contact": ("/en/contact/", "/de/kontakt/", "/da/kontakt/"),
     "imprint": ("/en/legal-notice/", "/impressum/", "/da/juridiske-oplysninger/"),
     "privacy": ("/en/privacy/", "/datenschutz/", "/da/privatlivspolitik/"),
+    "buying": ("/en/how-buying-works/", "/de/so-kaufen-sie/", "/da/saadan-koeber-du/"),
+    "international": ("/en/international-buyers/", "/de/internationale-kaeufer/", "/da/internationale-koebere/"),
+    "access": ("/en/request-access/", "/de/zugang-anfragen/", "/da/anmod-om-adgang/"),
+    "sourcing": ("/en/sourcing-requests/", "/de/beschaffungsanfragen/", "/da/indkoebsforespoergsler/"),
+    "faq": ("/en/faq/", "/de/fragen/", "/da/spoergsmaal/"),
 }
 # Older or shorter addresses that must keep working: path -> target.
 REDIRECTS = {
@@ -109,7 +115,7 @@ def e(text: str) -> str:
 UI = {
     "en": {
         "skip": "Skip to content", "home": "home", "primary": "Main", "menu": "Menu", "lang_label": "Language",
-        "nav": [("hardware", "Hardware"), ("software", "Software"), ("company", "Company"), ("contact", "Contact")],
+        "nav": [("hardware", "Hardware"), ("buying", "How buying works"), ("software", "Software"), ("company", "Company"), ("contact", "Contact")],
         "cta": "Request a quotation", "tagline": "Refurbished hardware. Practical software.",
         "how": "How we build", "catalogue": "Catalogue", "services": "Software services",
         "f_company": "Company", "f_hardware": "Hardware", "f_software": "Software", "f_legal": "Legal", "privacy": "Privacy",
@@ -118,7 +124,7 @@ UI = {
     },
     "de": {
         "skip": "Zum Inhalt", "home": "Startseite", "primary": "Hauptnavigation", "menu": "Menü", "lang_label": "Sprache",
-        "nav": [("hardware", "Hardware"), ("software", "Software"), ("company", "Unternehmen"), ("contact", "Kontakt")],
+        "nav": [("hardware", "Hardware"), ("buying", "So kaufen Sie"), ("software", "Software"), ("company", "Unternehmen"), ("contact", "Kontakt")],
         "cta": "Angebot anfordern", "tagline": "Generalüberholte Hardware. Praktische Software.",
         "how": "So arbeiten wir", "catalogue": "Katalog", "services": "Software-Leistungen",
         "f_company": "Unternehmen", "f_hardware": "Hardware", "f_software": "Software", "f_legal": "Rechtliches", "privacy": "Datenschutz",
@@ -195,7 +201,7 @@ def header(lang: str, current: str | None, hrefs: dict[str, str], cta: tuple[str
     for key, label in u["nav"]:
         cur = ' aria-current="page"' if key == current else ""
         links.append(f'<li><a href="{nav_href(key, lang)}"{cur}>{label}</a></li>')
-    cta_label, cta_href = cta or (u["cta"], path("catalogue", lang) + "#quote")
+    cta_label, cta_href = cta or (b2b.B2B[lang]["access_cta"], path("access", lang))
     return f'''  <header class="site-header">
     <div class="container site-header__inner">
       {brand(lang)}
@@ -203,6 +209,7 @@ def header(lang: str, current: str | None, hrefs: dict[str, str], cta: tuple[str
       <nav class="site-nav" id="site-nav" aria-label="{u["primary"]}">
         <ul class="site-nav__links">{"".join(links)}</ul>
         {lang_switch(lang, hrefs)}
+        <a class="site-nav__login" href="{b2b.PORTAL}/login">{b2b.B2B[lang]["login"]}</a>
         <a class="btn btn--primary btn--sm site-nav__cta" href="{cta_href}">{b(cta_label)}</a>
       </nav>
     </div>
@@ -214,8 +221,10 @@ def footer(lang: str, hrefs: dict[str, str]) -> str:
     u = UI[lang]
     nav = dict(u["nav"])
     company = [(path("company", lang), nav["company"]), (nav_href("how", lang), u["how"]), (path("contact", lang), nav["contact"])]
-    hardware = ([(path("hardware", lang), nav["hardware"])] + ([(path("catalogue", lang), u["catalogue"])] if LISTINGS else [])
-                + [(path("catalogue", lang) + "#quote", u["cta"])])
+    x = b2b.B2B[lang]
+    hardware = ([(path("hardware", lang), nav["hardware"]), (path("buying", lang), x["nav_buying"])] + ([(path("catalogue", lang), u["catalogue"])] if LISTINGS else [])
+                + [(path("international", lang), x["international"]), (path("sourcing", lang), x["sourcing"]), (path("faq", lang), x["faq"]),
+                   (path("access", lang), x["access_cta"]), (path("catalogue", lang) + "#quote", u["cta"])])
     software = [(path("software", lang), u["services"])]
     legal = [(path("imprint", lang), u["imprint"]), (path("privacy", lang), u["privacy"])]
 
@@ -286,7 +295,7 @@ HOME = {
                   ("Test", "Real users try it with real work. That is where we learn the most."),
                   ("Improve", "We fix what is confusing, keep what works, and grow from there.")],
         "company_h": "Who’s behind Logical Knight?",
-        "company": ["We’re a small business based in Denmark. If you have a question about a quote or a software project, email us directly."],
+        "company": ["Logical Knight is a small business based in Sønderborg, Denmark. We want our customers to understand what they are buying, what is included and what they are paying for. If you have a question about a quotation or a software project, email us directly."],
         "company_cta": "More about the company",
     },
     "de": {
@@ -295,21 +304,25 @@ HOME = {
                   ("Testen", "Echte Nutzer probieren es mit echter Arbeit aus. Dabei lernen wir am meisten."),
                   ("Verbessern", "Wir beheben, was unklar ist, behalten, was funktioniert, und bauen darauf auf.")],
         "company_h": "Wer steckt hinter Logical Knight?",
-        "company": ["Wir sind ein kleines Unternehmen in Dänemark. Bei Fragen zu einem Angebot oder einem Softwareprojekt schreiben Sie uns gerne direkt."],
+        "company": ["Logical Knight ist ein kleines Unternehmen mit Sitz in Sønderborg, Dänemark. Unsere Kunden sollen wissen, was sie kaufen, was enthalten ist und wofür sie bezahlen. Bei Fragen zu einem Angebot oder einem Softwareprojekt schreiben Sie uns direkt."],
         "company_cta": "Mehr über das Unternehmen",
     },
 }
 
 
 def steps_list(steps: list[tuple[str, str]], cls: str = "steps") -> str:
+    if cls == "steps" and len(steps) == 5:
+        cls = "steps steps--five"            # one row of five on wide screens, not four and one
+    elif cls == "steps" and len(steps) == 6:
+        cls = "steps steps--six"             # two rows of three, not four and two
     return f'<ol class="{cls}">' + "".join(
-        f'<li><span class="steps__n" aria-hidden="true">{i + 1:02d}</span><h3>{e(h)}</h3><p>{e(p)}</p></li>'
+        f'<li><span class="steps__n" aria-hidden="true">{i + 1:02d}</span><h3>{e(h)}</h3>{f"<p>{e(p)}</p>" if p else ""}</li>'
         for i, (h, p) in enumerate(steps)) + "</ol>"
 
 
 def home(lang: str) -> str:
     """The division chooser: Hardware and Software."""
-    c, h = HOME2[lang], HOME[lang]
+    c, h, x = HOME2[lang], HOME[lang], b2b.B2B[lang]
     paras = lambda items: "".join(f"<p>{b(x)}</p>" for x in items)  # noqa: E731
 
     def division(key: str, title: str, text: str, primary: tuple[str, str], secondary: tuple[str, str], items: list[str]) -> str:
@@ -329,12 +342,30 @@ def home(lang: str) -> str:
       <div class="container hero__inner">
         <img class="lk-master" src="{CREST}" alt="" width="{CREST_W}" height="{CREST_H}">
         <p class="hero__word notranslate" translate="no">Logical Knight</p>
-        <h1 id="hero-title">{c["h1"]}</h1>
-        <p class="lede">{b(c["lede"])}</p>
+        <h1 id="hero-title">{e(x["launch"]["h1"])}</h1>
+        {"".join(f'<p class="lede">{e(t)}</p>' for t in x["launch"]["lede"])}
         <p class="btn-row btn-row--center">
-          <a class="btn btn--primary" href="{path("hardware", lang)}">{c["hw_h"]}</a>
-          <a class="btn btn--primary" href="{path("software", lang)}">{c["sw_h"]}</a>
+          <a class="btn btn--primary" href="{path("access", lang)}">{x["access_cta"]}</a>
+          <a class="btn btn--secondary" href="{b2b.PORTAL}/login">{x["login"]}</a>
         </p>
+        <p><a class="link-arrow" href="{path("buying", lang)}">{x["home_how"]}</a></p>
+      </div>
+    </section>
+
+{why_buy_section(lang)}
+
+    <section class="section section--tint" id="international" aria-labelledby="intl-title">
+      <div class="container company-band__inner" data-reveal>
+        <h2 id="intl-title" class="h-xl">{e(x["launch"]["intl_h"])}</h2>
+        <div class="prose prose--lg">{"".join(f"<p>{e(t)}</p>" for t in x["launch"]["intl"])}</div>
+      </div>
+    </section>
+
+    <section class="section" id="how-buying-works" aria-labelledby="quote-title">
+      <div class="container">
+        <div class="section-intro" data-reveal><h2 id="quote-title" class="h-xl">{e(x["launch"]["steps_h"])}</h2></div>
+        <div data-reveal>{steps_list([(t, "") for t in x["launch"]["steps"]])}</div>
+        <p class="btn-row btn-row--center"><a class="btn btn--primary" href="{path("access", lang)}">{x["access_cta"]}</a> <a class="btn btn--secondary" href="{b2b.PORTAL}/login">{x["login"]}</a></p>
       </div>
     </section>
 
@@ -345,16 +376,6 @@ def home(lang: str) -> str:
 {hw}
 {sw}
         </div>
-      </div>
-    </section>
-
-    <section class="section section--tint" aria-labelledby="quote-title">
-      <div class="container">
-        <div class="section-intro" data-reveal>
-          <h2 id="quote-title" class="h-xl">{c["quote_h"]}</h2>
-          <p class="lede">{c["quote_lede"]}</p>
-        </div>
-        <div data-reveal>{steps_list(quote_steps(lang))}</div>
       </div>
     </section>
 
@@ -418,6 +439,8 @@ def hardware(lang: str) -> str:
       </div>
     </section>
 
+{condition_section(lang)}
+
     <section class="section" aria-labelledby="who-title">
       <div class="container split">
         <h2 id="who-title" class="h-lg">{c["who_h"]}</h2>
@@ -429,6 +452,151 @@ def hardware(lang: str) -> str:
   </main>
 '''
     return page(lang, "hardware", c["title"], c["desc"], main, "hardware")
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Business customer pages (content_b2b.py)
+# --------------------------------------------------------------------------------------------------------------------
+
+def why_buy_section(lang: str) -> str:
+    c = b2b.B2B[lang]["launch"]
+    items = "".join(f"<li><strong>{e(h)}</strong> {e(p)}</li>" for h, p in c["why"])
+    return f'''    <section class="section" id="why-buy" aria-labelledby="why-buy-title">
+      <div class="container split" data-reveal>
+        <div><h2 id="why-buy-title" class="h-lg">{e(c["why_h"])}</h2></div>
+        <ul class="split__body facts">{items}</ul>
+      </div>
+    </section>'''
+
+
+def condition_section(lang: str) -> str:
+    c = b2b.B2B[lang]["condition"]
+    items = "".join(f"<li><strong>{e(h)}</strong> {e(p)}</li>" for h, p in c["items"])
+    return f'''    <section class="section" id="condition" aria-labelledby="condition-title">
+      <div class="container split">
+        <div><h2 id="condition-title" class="h-lg">{c["h"]}</h2><p class="lede">{e(c["lede"])}</p></div>
+        <ul class="split__body facts">{items}</ul>
+      </div>
+    </section>'''
+
+
+def _buttons(lang: str) -> str:
+    x = b2b.B2B[lang]
+    return (f'\n        <p class="btn-row"><a class="btn btn--primary" href="{path("access", lang)}">{x["access_cta"]}</a>'
+            f' <a class="btn btn--secondary" href="{b2b.PORTAL}/login">{x["buying"]["signin"]}</a></p>')
+
+
+def buying(lang: str) -> str:
+    x = b2b.B2B[lang]
+    c = x["buying"]
+    main = f'''  <main id="main">
+{page_head(c["eyebrow"], c["h1"], e(c["lede"]), _buttons(lang))}
+    <section class="section section--flush" aria-label="{e(c["h1"])}">
+      <div class="container">
+        {steps_list(c["steps"], "steps steps--many")}
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="source-title">
+      <div class="container split">
+        <h2 id="source-title" class="h-lg">{c["source_h"]}</h2>
+        <div class="split__body prose">{"".join(f"<p>{e(p)}</p>" for p in c["source"])}</div>
+      </div>
+    </section>
+
+{closing(x["access_cta"], x["home_resale"], (x["access_cta"], path("access", lang)), (c["signin"], b2b.PORTAL + "/login"))}
+  </main>
+'''
+    return page(lang, "buying", c["title"], c["desc"], main, "buying")
+
+
+def international(lang: str) -> str:
+    x = b2b.B2B[lang]
+    c = x["international_page"]
+    main = f'''  <main id="main">
+{page_head(c["eyebrow"], c["h1"], e(c["paras"][0]))}
+    <section class="section section--flush" aria-label="{e(c["h1"])}">
+      <div class="container prose prose--lg">{"".join(f"<p>{e(p)}</p>" for p in c["paras"][1:])}</div>
+    </section>
+
+    <section class="section" aria-labelledby="info-title">
+      <div class="container split">
+        <h2 id="info-title" class="h-lg">{c["info_h"]}</h2>
+        <ul class="split__body ticks ticks--lg">{"".join(f"<li>{e(i)}</li>" for i in c["info"])}</ul>
+      </div>
+    </section>
+
+{closing(x["access_cta"], x["home_resale"], (x["access_cta"], path("access", lang)), (UI[lang]["cta"], path("catalogue", lang) + "#quote"))}
+  </main>
+'''
+    return page(lang, "international", c["title"], c["desc"], main, None)
+
+
+def access(lang: str) -> str:
+    x = b2b.B2B[lang]
+    c = x["access"]
+    who = "".join(f'<li><h3>{e(h)}</h3><p>{e(p)}</p></li>' for h, p in c["who"])
+    extra = (f'\n        <p class="btn-row"><a class="btn btn--primary" href="{b2b.PORTAL}/register">{c["button"]}</a>'
+             f' <a class="btn btn--secondary" href="{b2b.PORTAL}/login">{c["signin"]}</a></p>')
+    main = f'''  <main id="main">
+{page_head(c["eyebrow"], c["h1"], e(c["lede"]), extra)}
+    <section class="section section--flush" aria-labelledby="what-title">
+      <div class="container split">
+        <h2 id="what-title" class="h-lg">{c["what_h"]}</h2>
+        <div class="split__body"><ul class="ticks ticks--lg">{"".join(f"<li>{e(i)}</li>" for i in c["what"])}</ul><p class="note">{e(c["after"])}</p></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="whowe-title">
+      <div class="container">
+        <div class="section-intro"><h2 id="whowe-title" class="h-lg">{c["who_h"]}</h2></div>
+        <ul class="cards-plain">{who}</ul>
+      </div>
+    </section>
+  </main>
+'''
+    return page(lang, "access", c["title"], c["desc"], main, None, (c["button"], b2b.PORTAL + "/register"))
+
+
+def sourcing(lang: str) -> str:
+    x = b2b.B2B[lang]
+    c = x["sourcing_page"]
+    main = f'''  <main id="main">
+{page_head(c["eyebrow"], c["h1"], e(c["paras"][0]))}
+    <section class="section section--flush" aria-labelledby="fields-title">
+      <div class="container split">
+        <div><p class="lede">{e(c["paras"][1])}</p><h2 id="fields-title" class="h-lg">{c["fields_h"]}</h2></div>
+        <ul class="split__body ticks ticks--lg">{"".join(f"<li>{e(i)}</li>" for i in c["fields"])}</ul>
+      </div>
+    </section>
+
+    <section class="section" aria-label="{e(c["h1"])}">
+      <div class="container prose">
+        <p>{e(c["customers"])}</p>
+        <p class="btn-row"><a class="btn btn--primary" href="{b2b.PORTAL}/sourcing">{c["cta_portal"]}</a></p>
+        <p>{e(c["others"])}</p>
+        <p class="btn-row"><a class="btn btn--secondary" href="{path("catalogue", lang)}#quote">{c["cta_form"]}</a> <a class="btn btn--secondary" href="{path("access", lang)}">{x["access_cta"]}</a></p>
+      </div>
+    </section>
+  </main>
+'''
+    return page(lang, "sourcing", c["title"], c["desc"], main, None)
+
+
+def faq(lang: str) -> str:
+    x = b2b.B2B[lang]
+    c = x["faq_page"]
+    items = "".join(f'<details class="faq__item"><summary>{e(q)}</summary><p>{b(e(a))}</p></details>' for q, a in c["qa"])
+    main = f'''  <main id="main">
+{page_head(c["eyebrow"], c["h1"], e(c["lede"]))}
+    <section class="section section--flush" aria-label="{e(c["h1"])}">
+      <div class="container faq">{items}</div>
+    </section>
+
+{closing(x["access_cta"], x["home_resale"], (x["access_cta"], path("access", lang)), (UI[lang]["nav"][-1][1], path("contact", lang)))}
+  </main>
+'''
+    return page(lang, "faq", c["title"], c["desc"], main, None)
 
 
 def listing_card(item: dict, lang: str) -> str:
@@ -563,10 +731,10 @@ def software(lang: str) -> str:
 COMPANY = {
     "en": {
         "title": "Company · Logical Knight",
-        "desc": "We help businesses buy refurbished equipment and build tools for the people who use it. Our customers can come to us for either service.",
+        "desc": "Logical Knight is a small business based in Sønderborg, Denmark. We help companies and resellers find suitable used IT equipment, and we build software for everyday business work.",
         "eyebrow": "Company",
         "h1": "About Logical Knight",
-        "lede": "We help businesses buy refurbished equipment and build tools for the people who use it. Our customers can come to us for either service.",
+        "lede": "Logical Knight is a small business based in Sønderborg, Denmark. We help companies and resellers find suitable used IT equipment, and we build software for everyday business work. Sometimes the latest device makes sense; other times a slightly older model does exactly what is needed at a much lower cost.",
         "why_h": "Why we exist",
         "why": ["A lot of important work still runs on spreadsheets, e-mail and memory. Large software is often too broad, too expensive or too hard to change for one specific job. So people end up working around their tools instead of with them.",
                 "We think there is room for software that does one job well, explains itself, and is honest about what it does and does not do."],
@@ -590,10 +758,10 @@ COMPANY = {
     },
     "de": {
         "title": "Unternehmen · Logical Knight",
-        "desc": "Wir beschaffen aufbereitete IT-Geräte für Unternehmen und entwickeln Software für den Arbeitsalltag. Sie können beide Leistungen unabhängig voneinander nutzen.",
+        "desc": "Logical Knight ist ein kleines Unternehmen mit Sitz in Sønderborg, Dänemark. Wir helfen Unternehmen und Wiederverkäufern, passende gebrauchte IT-Geräte zu finden, und entwickeln Software für den Arbeitsalltag.",
         "eyebrow": "Unternehmen",
         "h1": "Über Logical Knight",
-        "lede": "Wir beschaffen aufbereitete IT-Geräte für Unternehmen und entwickeln Software für den Arbeitsalltag. Sie können beide Leistungen unabhängig voneinander nutzen.",
+        "lede": "Logical Knight ist ein kleines Unternehmen mit Sitz in Sønderborg, Dänemark. Wir helfen Unternehmen und Wiederverkäufern, passende gebrauchte IT-Geräte zu finden, und entwickeln Software für den Arbeitsalltag. Manchmal ist das neueste Gerät sinnvoll; oft erfüllt ein etwas älteres Modell die Aufgabe genauso gut und kostet deutlich weniger.",
         "why_h": "Warum es uns gibt",
         "why": ["Viel wichtige Arbeit läuft noch über Tabellen, E-Mails und das Gedächtnis einzelner Menschen. Große Software ist für eine bestimmte Aufgabe oft zu breit, zu teuer oder zu schwer anzupassen. Also arbeiten viele um ihre Werkzeuge herum statt mit ihnen.",
                 "Wir glauben: Es gibt Platz für Software, die eine Aufgabe gut erledigt, sich selbst erklärt und ehrlich sagt, was sie kann und was nicht."],
@@ -979,7 +1147,8 @@ def _outputs() -> dict[str, str]:
         out[(p.strip("/") + "/index.html").lstrip("/")] = html
 
     builders = {"home": home, "hardware": hardware, "catalogue": catalogue, "software": software, "company": company, "contact": contact,
-                 "imprint": imprint, "privacy": privacy}
+                 "imprint": imprint, "privacy": privacy, "buying": buying, "international": international, "access": access,
+                 "sourcing": sourcing, "faq": faq}
     for key, build in builders.items():
         for lang in LANGS:
             at(path(key, lang), build(lang))
