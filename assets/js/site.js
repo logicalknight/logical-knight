@@ -102,7 +102,7 @@
           const message = `${d.labelProblem}:\n${v("problem")}` + (v("outcome") ? `\n\n${d.labelOutcome}:\n${v("outcome")}` : "");
           const ref = await window.lkSendEnquiry(d.endpoint, {
             company: v("company"), name: v("name"), email: v("email"), message, website: form.elements.website.value,
-            language: d.lang, division: "Software", items: [],
+            language: d.lang, division: "General Enquiry", items: [],
           });
           sent.textContent = d.ok.replace("{ref}", ref);
           sent.hidden = false;

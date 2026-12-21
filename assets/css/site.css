@@ -411,6 +411,23 @@ main, .site-footer { position: relative; z-index: 1; }
 /* Honeypot: off-screen (not display:none), ignored by people and assistive technology, filled by naive bots. */
 .field--hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
+/* Homepage, 21 Dec 2026: plain lists instead of cards, generous spacing, simple on phones */
+.hero__text { max-width: 62ch; margin: 0 auto; }
+.hero__inner > h1 { margin-bottom: var(--space-6); }
+#contact-us .btn-row { justify-content: center; align-items: center; }
+.hero__text .lede { margin: 0 0 var(--space-4); }
+.hero__signin { margin-top: var(--space-4); font-size: var(--text-sm); }
+.range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-6); margin: 0; padding: 0; list-style: none; }
+.range li { padding: var(--space-2) 0; border-bottom: 1px solid var(--border); font-size: var(--text-lg); }
+.muted-note { margin-top: var(--space-5); color: var(--text-secondary); }
+.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-4); margin-top: var(--space-6); }
+.photos figure { margin: 0; }
+.photos img { width: 100%; height: auto; display: block; border: 1px solid var(--border); }
+.owner__photo { width: 100%; max-width: 320px; height: auto; }
+.later { padding-top: var(--space-6); padding-bottom: var(--space-8); color: var(--text-secondary); font-size: var(--text-sm); }
+.site-footer__name { margin: 0; font-weight: var(--weight-strong); color: var(--text); }
+@media (max-width: 600px) { .range { grid-template-columns: 1fr; } .hero__text .lede { text-align: left; } }
+
 /* Preserve the complete original on white at every breakpoint. */
 .brand img { width: 68px; height: auto; flex: none; }
 .hero { background: white; padding-block: 0 3.5rem; }
@@ -436,3 +453,8 @@ main, .site-footer { position: relative; z-index: 1; }
 .faq__item { border-bottom: 1px solid var(--border); }
 .faq__item summary { cursor: pointer; padding: var(--space-4) 0; font-weight: var(--weight-medium); font-size: var(--text-lg); color: var(--text); }
 .faq__item p { color: var(--text-secondary); margin: 0 0 var(--space-4); }
+
+/* Software is not sold yet (21 Dec 2026): status label and notice */
+.badge { display: inline-block; margin-left: .5rem; padding: .1rem .55rem; border-radius: 999px; font-size: .75rem; font-weight: 600;
+  vertical-align: middle; background: var(--tint, #eef1f5); color: var(--ink-2, #3b4350); border: 1px solid var(--line, #d6dbe3); }
+.notice { margin-top: 1rem; padding: .75rem 1rem; border-left: 3px solid var(--line, #d6dbe3); background: var(--tint, #eef1f5); max-width: 46rem; }

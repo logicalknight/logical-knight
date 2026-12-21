@@ -116,8 +116,8 @@ UI = {
     "en": {
         "skip": "Skip to content", "home": "home", "primary": "Main", "menu": "Menu", "lang_label": "Language",
         "nav": [("hardware", "Hardware"), ("buying", "How buying works"), ("software", "Software"), ("company", "Company"), ("contact", "Contact")],
-        "cta": "Request a quotation", "tagline": "Refurbished hardware. Practical software.",
-        "how": "How we build", "catalogue": "Catalogue", "services": "Software services",
+        "cta": "Request a quotation", "tagline": "Refurbished hardware for resellers.", "contact_q": "Ask a question",
+        "how": "How we build", "catalogue": "Catalogue", "services": "Software services (coming later)",
         "f_company": "Company", "f_hardware": "Hardware", "f_software": "Software", "f_legal": "Legal", "privacy": "Privacy",
         "imprint": "Legal notice",
         "rights": "All rights reserved.", "privacy_settings": "Privacy settings", "footer_label": "Footer",
@@ -125,8 +125,8 @@ UI = {
     "de": {
         "skip": "Zum Inhalt", "home": "Startseite", "primary": "Hauptnavigation", "menu": "Menü", "lang_label": "Sprache",
         "nav": [("hardware", "Hardware"), ("buying", "So kaufen Sie"), ("software", "Software"), ("company", "Unternehmen"), ("contact", "Kontakt")],
-        "cta": "Angebot anfordern", "tagline": "Generalüberholte Hardware. Praktische Software.",
-        "how": "So arbeiten wir", "catalogue": "Katalog", "services": "Software-Leistungen",
+        "cta": "Angebot anfordern", "tagline": "Generalüberholte Hardware für Wiederverkäufer.", "contact_q": "Frage stellen",
+        "how": "So arbeiten wir", "catalogue": "Katalog", "services": "Software-Leistungen (kommt später)",
         "f_company": "Unternehmen", "f_hardware": "Hardware", "f_software": "Software", "f_legal": "Rechtliches", "privacy": "Datenschutz",
         "imprint": "Impressum",
         "rights": "Alle Rechte vorbehalten.", "privacy_settings": "Datenschutz-Einstellungen", "footer_label": "Fußbereich",
@@ -235,7 +235,7 @@ def footer(lang: str, hrefs: dict[str, str]) -> str:
     <div class="container">
       <div class="site-footer__grid">
         <div class="site-footer__brand">
-          {brand(lang)}
+          <p class="site-footer__name">{b("Logical Knight")}</p>
           <p>{u["tagline"]}</p>
           <p><a href="mailto:{HELLO}">{HELLO}</a></p>
           <p class="site-footer__cvr">{b("Logical Knight")}, {identity.COUNTRY[lang]}<br><strong>{identity.LABELS[lang]["footer"]} {identity.CVR}</strong><br>{identity.cvr_link(lang)}</p>
@@ -320,70 +320,103 @@ def steps_list(steps: list[tuple[str, str]], cls: str = "steps") -> str:
         for i, (h, p) in enumerate(steps)) + "</ol>"
 
 
-def home(lang: str) -> str:
-    """The division chooser: Hardware and Software."""
-    c, h, x = HOME2[lang], HOME[lang], b2b.B2B[lang]
-    paras = lambda items: "".join(f"<p>{b(x)}</p>" for x in items)  # noqa: E731
+# Prepared, empty until real material is supplied and approved by the owner (21 Dec 2026). Nothing renders while empty:
+# no placeholder images, stock photos or invented people.
+PRODUCT_PHOTOS: list[tuple[str, dict]] = []       # ("/assets/img/products/<file>.webp", {"en": alt, "de": alt, "da": alt}), own photos only
+OWNER_SECTION: dict | None = None                 # {"photo": "/assets/img/<file>.webp", "w": .., "h": .., "en": {"h": .., "text": [..]}, "de": .., "da": ..}
 
-    def division(key: str, title: str, text: str, primary: tuple[str, str], secondary: tuple[str, str], items: list[str]) -> str:
-        return f'''        <article class="division division--{key}" data-reveal>
-          <h3 class="division__title"><a href="{path(key, lang)}">{title}</a></h3>
-          <p class="division__text">{e(text)}</p>
-          <ul class="division__tags">{"".join(f"<li>{e(x)}</li>" for x in items)}</ul>
-          <p class="btn-row"><a class="btn btn--primary" href="{primary[1]}">{primary[0]}</a> <a class="btn btn--secondary" href="{secondary[1]}">{secondary[0]}</a></p>
-        </article>'''
-    hw = division("hardware", c["hw_h"], c["hw"], (c["hw_cta1"], path("catalogue", lang)) if LISTINGS else (UI[lang]["cta"], path("catalogue", lang)), (c["hw_cta2"], path("hardware", lang)),
-                  [pick(CATEGORIES[k], lang) for k in CATEGORIES])
-    sw = division("software", c["sw_h"], c["sw"], (c["sw_cta1"], path("software", lang)), (c["sw_cta2"], path("contact", lang)),
-                  [t for t, _ in SOFTWARE[lang]["services"]])
+
+def _photos(lang: str) -> str:
+    if not PRODUCT_PHOTOS:
+        return ""
+    return '<div class="photos">' + "".join(f'<figure><img src="{src}" alt="{e(alt[lang])}" loading="lazy"></figure>' for src, alt in PRODUCT_PHOTOS) + "</div>"
+
+
+def _owner(lang: str) -> str:
+    o = OWNER_SECTION
+    if not o or lang not in o:
+        return ""
+    return f'''
+    <section class="section" id="owner" aria-labelledby="owner-title">
+      <div class="container split" data-reveal>
+        <img class="owner__photo" src="{o["photo"]}" width="{o["w"]}" height="{o["h"]}" alt="">
+        <div class="split__body"><h2 id="owner-title" class="h-lg">{e(o[lang]["h"])}</h2><div class="prose">{"".join(f"<p>{e(x)}</p>" for x in o[lang]["text"])}</div></div>
+      </div>
+    </section>
+'''
+
+
+def home(lang: str) -> str:
+    """Hardware first (owner, 21 Dec 2026): who we are, what we sell, why we exist, what we accept, how to buy, contact."""
+    c, x = HOME2[lang], b2b.B2B[lang]
+    L = x["launch"]
+    mail = lambda s: e(s).replace(HELLO, f'<a href="mailto:{HELLO}">{HELLO}</a>')  # noqa: E731
     main = f'''  <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-
       <div class="container hero__inner">
         <img class="lk-master" src="{CREST}" alt="" width="{CREST_W}" height="{CREST_H}">
         <p class="hero__word notranslate" translate="no">Logical Knight</p>
-        <h1 id="hero-title">{e(x["launch"]["h1"])}</h1>
-        {"".join(f'<p class="lede">{e(t)}</p>' for t in x["launch"]["lede"])}
+        <h1 id="hero-title">{e(L["h1"])}</h1>
+        <div class="hero__text">{"".join(f'<p class="lede">{e(t)}</p>' for t in L["lede"])}</div>
         <p class="btn-row btn-row--center">
           <a class="btn btn--primary" href="{path("access", lang)}">{x["access_cta"]}</a>
-          <a class="btn btn--secondary" href="{b2b.PORTAL}/login">{x["login"]}</a>
+          <a class="btn btn--secondary" href="{path("sourcing", lang)}">{e(L["cta2"])}</a>
         </p>
-        <p><a class="link-arrow" href="{path("buying", lang)}">{x["home_how"]}</a></p>
+        <p class="hero__signin"><a href="{b2b.PORTAL}/login">{x["buying"]["signin"]}</a></p>
       </div>
     </section>
 
-{why_buy_section(lang)}
-
-    <section class="section section--tint" id="international" aria-labelledby="intl-title">
-      <div class="container company-band__inner" data-reveal>
-        <h2 id="intl-title" class="h-xl">{e(x["launch"]["intl_h"])}</h2>
-        <div class="prose prose--lg">{"".join(f"<p>{e(t)}</p>" for t in x["launch"]["intl"])}</div>
-      </div>
-    </section>
-
-    <section class="section" id="how-buying-works" aria-labelledby="quote-title">
-      <div class="container">
-        <div class="section-intro" data-reveal><h2 id="quote-title" class="h-xl">{e(x["launch"]["steps_h"])}</h2></div>
-        <div data-reveal>{steps_list([(t, "") for t in x["launch"]["steps"]])}</div>
-        <p class="btn-row btn-row--center"><a class="btn btn--primary" href="{path("access", lang)}">{x["access_cta"]}</a> <a class="btn btn--secondary" href="{b2b.PORTAL}/login">{x["login"]}</a></p>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="divisions-title">
-      <div class="container">
-        <div class="section-intro" data-reveal><h2 id="divisions-title" class="h-xl">{c["divisions_h"]}</h2></div>
-        <div class="divisions">
-{hw}
-{sw}
+    <section class="section" id="what-we-sell" aria-labelledby="range-title">
+      <div class="container split" data-reveal>
+        <div><h2 id="range-title" class="h-lg">{e(L["range_h"])}</h2><p>{e(L["range_lede"])}</p></div>
+        <div class="split__body">
+          <ul class="range">{"".join(f"<li>{e(r)}</li>" for r in L["range"])}</ul>
+          <p class="muted-note">{e(L["range_note"])} <a class="link-arrow" href="{path("catalogue", lang)}">{c["hw_cta1"] if LISTINGS else UI[lang]["cta"]}</a></p>
+          {_photos(lang)}
         </div>
       </div>
     </section>
 
-    <section class="section company-band" aria-labelledby="company-title">
+    <section class="section section--tint" id="why-we-started" aria-labelledby="started-title">
       <div class="container company-band__inner" data-reveal>
-        <h2 id="company-title" class="h-xl">{b(h["company_h"])}</h2>
-        <div class="prose prose--lg">{paras(h["company"])}</div>
-        <p><a class="link-arrow" href="{path("company", lang)}">{h["company_cta"]}</a></p>
+        <h2 id="started-title" class="h-xl">{e(L["started_h"])}</h2>
+        <div class="prose prose--lg">{"".join(f"<p>{e(t)}</p>" for t in L["started"])}</div>
+      </div>
+    </section>
+
+    <section class="section" id="what-to-expect" aria-labelledby="expect-title">
+      <div class="container split" data-reveal>
+        <div><h2 id="expect-title" class="h-lg">{e(L["expect_h"])}</h2></div>
+        <ul class="split__body ticks">{"".join(f"<li>{e(t)}</li>" for t in L["expect"])}</ul>
+      </div>
+    </section>
+
+    <section class="section section--tint" id="how-buying-works" aria-labelledby="quote-title">
+      <div class="container">
+        <div class="section-intro" data-reveal><h2 id="quote-title" class="h-xl">{e(L["steps_h"])}</h2></div>
+        <div data-reveal>{steps_list(L["steps"])}</div>
+        <p class="btn-row btn-row--center"><a class="btn btn--primary" href="{path("access", lang)}">{x["access_cta"]}</a> <a class="btn btn--secondary" href="{b2b.PORTAL}/login">{x["login"]}</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="ordering-more" aria-labelledby="volume-title">
+      <div class="container company-band__inner" data-reveal>
+        <h2 id="volume-title" class="h-xl">{e(L["volume_h"])}</h2>
+        <div class="prose prose--lg">{"".join(f"<p>{e(t)}</p>" for t in L["volume"])}</div>
+      </div>
+    </section>
+{_owner(lang)}
+    <section class="section company-band" id="contact-us" aria-labelledby="company-title">
+      <div class="container company-band__inner" data-reveal>
+        <h2 id="company-title" class="h-xl">{b(L["company_h"])}</h2>
+        <div class="prose prose--lg"><p>{b(mail(L["company"]))}</p></div>
+        <p class="btn-row"><a class="btn btn--secondary" href="{path("contact", lang)}">{e(L["contact_cta"])}</a> <a class="link-arrow" href="{path("company", lang)}">{HOME[lang]["company_cta"]}</a></p>
+      </div>
+    </section>
+
+    <section class="section section--flush later" aria-labelledby="later-title">
+      <div class="container">
+        <p><strong id="later-title">{e(L["later_h"])}:</strong> {e(L["later"])} <a href="{path("software", lang)}">{e(L["later_link"])}</a></p>
       </div>
     </section>
   </main>
@@ -457,17 +490,6 @@ def hardware(lang: str) -> str:
 # --------------------------------------------------------------------------------------------------------------------
 # Business customer pages (content_b2b.py)
 # --------------------------------------------------------------------------------------------------------------------
-
-def why_buy_section(lang: str) -> str:
-    c = b2b.B2B[lang]["launch"]
-    items = "".join(f"<li><strong>{e(h)}</strong> {e(p)}</li>" for h, p in c["why"])
-    return f'''    <section class="section" id="why-buy" aria-labelledby="why-buy-title">
-      <div class="container split" data-reveal>
-        <div><h2 id="why-buy-title" class="h-lg">{e(c["why_h"])}</h2></div>
-        <ul class="split__body facts">{items}</ul>
-      </div>
-    </section>'''
-
 
 def condition_section(lang: str) -> str:
     c = b2b.B2B[lang]["condition"]
@@ -700,10 +722,9 @@ def catalogue(lang: str, listings: list[dict] | None = None) -> str:
 def software(lang: str) -> str:
     c = SOFTWARE[lang]
     services = '<ul class="ruled">' + "".join(f"<li><h3>{e(h)}</h3><p>{e(p)}</p></li>" for h, p in c["services"]) + "</ul>"
-    extra = (f'\n        <p class="btn-row"><a class="btn btn--primary" href="{path("contact", lang)}">{c["cta1"]}</a>'
-             f' <a class="btn btn--secondary" href="#how">{c["cta2"]}</a></p>')
+    extra = f'\n        <p class="notice"><strong>{c["coming"]}.</strong> {e(c["coming_text"])}</p>'   # no sales call until it opens
     main = f'''  <main id="main">
-{page_head(c["eyebrow"], e(c["h1"]), b(c["lede"]), extra)}
+{page_head(c["eyebrow"] + " · " + c["coming"], e(c["h1"]), b(c["lede"]), extra)}
     <section class="section section--flush" aria-labelledby="services-title">
       <div class="container">
         <h2 id="services-title" class="h-lg section-title">{c["services_h"]}</h2>
@@ -718,7 +739,6 @@ def software(lang: str) -> str:
       </div>
     </section>
 
-{closing(c["closing_h"], c["closing"], (c["cta1"], path("contact", lang)))}
   </main>
 '''
     return page(lang, "software", c["title"], c["desc"], main, "software")
@@ -731,56 +751,56 @@ def software(lang: str) -> str:
 COMPANY = {
     "en": {
         "title": "Company · Logical Knight",
-        "desc": "Logical Knight is a small business based in Sønderborg, Denmark. We help companies and resellers find suitable used IT equipment, and we build software for everyday business work.",
+        "desc": "Logical Knight is a small business in Sønderborg, Denmark. We source used and refurbished business hardware for resellers and companies, in Africa and elsewhere.",
         "eyebrow": "Company",
         "h1": "About Logical Knight",
-        "lede": "Logical Knight is a small business based in Sønderborg, Denmark. We help companies and resellers find suitable used IT equipment, and we build software for everyday business work. Sometimes the latest device makes sense; other times a slightly older model does exactly what is needed at a much lower cost.",
+        "lede": "Logical Knight is a small business in Sønderborg, Denmark. We source used and refurbished laptops, smartphones, desktops and tablets for resellers and companies, in Africa and elsewhere. Sometimes the latest model makes sense; often a slightly older one does the job just as well for much less.",
         "why_h": "Why we exist",
-        "why": ["A lot of important work still runs on spreadsheets, e-mail and memory. Large software is often too broad, too expensive or too hard to change for one specific job. So people end up working around their tools instead of with them.",
-                "We think there is room for software that does one job well, explains itself, and is honest about what it does and does not do."],
-        "care_h": "Problems we care about",
-        "care": ["Work that is done by hand, again and again.", "Information spread over files, inboxes and binders.",
-                 "Records that must be right, and must be easy to show.", "Data that nobody fully trusts yet."],
-        "team_h": "Small team. Short paths.",
-        "team": ["We work as a small, focused team. The people working on a project stay close to the problem and to the work, so decisions are quick and requirements become working software without layers of delay.",
-                 "We move quickly, but not carelessly. We keep the scope clear, test what we build and improve what matters."],
-        "principles_h": "What good software should do",
+        "why": ["Good used equipment is not hard to find in Europe. Finding it at a price that still works after transport, import charges and local costs is harder.",
+                "We compare offers, check what comes with each device and tell you plainly what you are buying, so you can work out whether it makes sense for your market before you commit."],
+        "care_h": "What we care about",
+        "care": ["Descriptions that match the device you receive.", "Prices that leave room for the business reselling them.",
+                 "Terms agreed in writing before anyone pays.", "A straight answer when something isn’t available."],
+        "team_h": "Small business, direct contact",
+        "team": ["You deal with us directly. The person who answers your e-mail is the one who prepares your quotation.",
+                 "We would rather tell you that we can’t get something than promise what we can’t deliver."],
+        "principles_h": "Software, later: what it should do",
         "principles": [("Useful before impressive", "A tool should save time or prevent mistakes from the first week. Features that only look good in a demo can wait."),
                        ("Clear over complicated", "Plain words, clear screens, no surprises. If something needs a manual to understand, we have more work to do."),
                        ("Human control where it matters", "Software can check, sort and point things out. Important decisions stay with people, and changes stay visible."),
                        ("Build, test, learn", "Early versions go to real users. We listen, and the solution grows from real use, not from guesses.")],
         "how_h": "How we build",
-        "how_lede": "Projects start small, go to real users early, and get better from what we learn.",
+        "how_lede": "Our software services are not open yet. When they are, projects will start small, go to real users early and improve from what we learn.",
         "details_h": "Company details",
-        "cta_h": "Have a problem worth solving?",
-        "cta_text": "Tell us what is not working. We read every message and reply by e-mail.",
+        "cta_h": "Looking for hardware?",
+        "cta_text": "Send us the models and quantities you need. We reply by e-mail.",
         "cta": "Describe your project", "cta2": "Request a hardware quotation",
     },
     "de": {
         "title": "Unternehmen · Logical Knight",
-        "desc": "Logical Knight ist ein kleines Unternehmen mit Sitz in Sønderborg, Dänemark. Wir helfen Unternehmen und Wiederverkäufern, passende gebrauchte IT-Geräte zu finden, und entwickeln Software für den Arbeitsalltag.",
+        "desc": "Logical Knight ist ein kleines Unternehmen in Sønderborg, Dänemark. Wir beschaffen gebrauchte und generalüberholte Hardware für Wiederverkäufer und Unternehmen, in Afrika und anderswo.",
         "eyebrow": "Unternehmen",
         "h1": "Über Logical Knight",
-        "lede": "Logical Knight ist ein kleines Unternehmen mit Sitz in Sønderborg, Dänemark. Wir helfen Unternehmen und Wiederverkäufern, passende gebrauchte IT-Geräte zu finden, und entwickeln Software für den Arbeitsalltag. Manchmal ist das neueste Gerät sinnvoll; oft erfüllt ein etwas älteres Modell die Aufgabe genauso gut und kostet deutlich weniger.",
+        "lede": "Logical Knight ist ein kleines Unternehmen in Sønderborg, Dänemark. Wir beschaffen gebrauchte und generalüberholte Laptops, Smartphones, Desktop-PCs und Tablets für Wiederverkäufer und Unternehmen, in Afrika und anderswo. Manchmal ist das neueste Modell sinnvoll; oft erfüllt ein etwas älteres die Aufgabe genauso gut und kostet deutlich weniger.",
         "why_h": "Warum es uns gibt",
-        "why": ["Viel wichtige Arbeit läuft noch über Tabellen, E-Mails und das Gedächtnis einzelner Menschen. Große Software ist für eine bestimmte Aufgabe oft zu breit, zu teuer oder zu schwer anzupassen. Also arbeiten viele um ihre Werkzeuge herum statt mit ihnen.",
-                "Wir glauben: Es gibt Platz für Software, die eine Aufgabe gut erledigt, sich selbst erklärt und ehrlich sagt, was sie kann und was nicht."],
-        "care_h": "Probleme, die uns interessieren",
-        "care": ["Arbeit, die immer wieder von Hand erledigt wird.", "Informationen, verteilt auf Dateien, Postfächer und Ordner.",
-                 "Nachweise, die stimmen müssen und sich leicht vorzeigen lassen sollen.", "Daten, denen noch niemand ganz traut."],
-        "team_h": "Kleines Team. Kurze Wege.",
-        "team": ["Wir arbeiten als kleines, fokussiertes Team. Die Menschen, die an einem Projekt arbeiten, bleiben nah am Problem und an der täglichen Arbeit. So können wir schnell entscheiden und aus guten Ideen ohne lange Wege funktionierende Software machen.",
-                 "Wir arbeiten schnell, aber nicht nachlässig. Wir halten den Umfang klar, testen, was wir bauen, und verbessern, was wirklich zählt."],
-        "principles_h": "Was gute Software leisten sollte",
+        "why": ["Gute gebrauchte Geräte sind in Europa nicht schwer zu finden. Schwieriger ist ein Preis, der nach Transport, Einfuhrabgaben und den Kosten vor Ort noch passt.",
+                "Wir vergleichen Angebote, prüfen, was zu jedem Gerät gehört, und sagen Ihnen klar, was Sie kaufen. So können Sie rechnen, ob es sich für Ihren Markt lohnt, bevor Sie sich festlegen."],
+        "care_h": "Was uns wichtig ist",
+        "care": ["Beschreibungen, die zum gelieferten Gerät passen.", "Preise, die dem Wiederverkäufer Spielraum lassen.",
+                 "Bedingungen, die schriftlich vereinbart sind, bevor jemand zahlt.", "Eine klare Antwort, wenn etwas nicht verfügbar ist."],
+        "team_h": "Kleines Unternehmen, direkter Kontakt",
+        "team": ["Sie haben direkt mit uns zu tun. Wer Ihre E-Mail beantwortet, erstellt auch Ihr Angebot.",
+                 "Wir sagen Ihnen lieber, dass wir etwas nicht bekommen, als etwas zu versprechen, das wir nicht liefern können."],
+        "principles_h": "Software, später: was sie leisten sollte",
         "principles": [("Nützlich vor beeindruckend", "Ein Werkzeug soll ab der ersten Woche Zeit sparen oder Fehler verhindern. Was nur in einer Vorführung gut aussieht, kann warten."),
                        ("Klar statt kompliziert", "Einfache Worte, klare Bildschirme, keine Überraschungen. Braucht etwas ein Handbuch, haben wir noch Arbeit vor uns."),
                        ("Der Mensch entscheidet, wo es darauf ankommt", "Software kann prüfen, sortieren und auf etwas hinweisen. Wichtige Entscheidungen bleiben bei Menschen, und Änderungen bleiben sichtbar."),
                        ("Bauen, testen, lernen", "Frühe Versionen gehen an echte Nutzer. Wir hören zu, und die Lösung wächst aus echter Nutzung, nicht aus Vermutungen.")],
         "how_h": "So arbeiten wir",
-        "how_lede": "Projekte fangen klein an, kommen früh zu echten Nutzern und werden mit dem besser, was wir dabei lernen.",
+        "how_lede": "Unsere Software-Leistungen sind noch nicht geöffnet. Wenn es so weit ist, fangen Projekte klein an, kommen früh zu echten Nutzern und werden mit dem besser, was wir dabei lernen.",
         "details_h": "Angaben zum Unternehmen",
-        "cta_h": "Haben Sie ein Problem, das sich zu lösen lohnt?",
-        "cta_text": "Schildern Sie uns, was nicht funktioniert. Wir lesen jede Nachricht und antworten per E-Mail.",
+        "cta_h": "Sie suchen Hardware?",
+        "cta_text": "Senden Sie uns Modelle und Stückzahlen. Wir antworten per E-Mail.",
         "cta": "Projekt beschreiben", "cta2": "Hardware-Angebot anfordern",
     },
 }
@@ -843,7 +863,7 @@ def company(lang: str) -> str:
       </div>
     </section>
 
-{closing(c["cta_h"], c["cta_text"], (c["cta"], path("contact", lang)), (c["cta2"], path("catalogue", lang) + "#quote"))}
+{closing(c["cta_h"], c["cta_text"], (c["cta2"], path("catalogue", lang) + "#quote"), (UI[lang]["contact_q"], path("contact", lang)))}
   </main>
 '''
     return page(lang, "company", c["title"], c["desc"], main, "company")
@@ -866,31 +886,31 @@ def closing(h: str, text: str, primary: tuple[str, str], secondary: tuple[str, s
 
 CONTACT = {
     "en": {
-        "title": "Tell us about your project · Logical Knight",
-        "desc": "Walk us through one task. What do you do by hand, and where does it usually go wrong? Leave out any private customer details.",
+        "title": "Contact · Logical Knight",
+        "desc": "Ask about a product, a quantity, a quotation or your account. We reply by e-mail.",
         "eyebrow": "Contact",
-        "h1": "What would you like to change?",
-        "lede": "Walk us through one task. What do you do by hand, and where does it usually go wrong? Leave out any private customer details.",
-        "form_h": "Describe your project",
+        "h1": "Write to us",
+        "lede": "Ask about a product, a quantity, a quotation or your account. We read every message and reply by e-mail. Please leave out personal details about your own customers.",
+        "form_h": "Your message",
         "name": "Your name", "company": "Company", "optional": "optional",
-        "problem": "Your project and requirements",
-        "problem_hint": "For example: every week we copy delivery notes into three spreadsheets. We need one application for five people, connected to our accounting.",
-        "outcome": "What result do you want?",
+        "problem": "Your message",
+        "problem_hint": "For example: we’re looking for 30 iPhone 13, grade A or B. Can you get them, and roughly what would they cost?",
+        "outcome": "Anything else we should know?",
         "submit": "Open in my e-mail app",
         "how": "This opens your e-mail app with your message filled in. Nothing is sent from this page; it reaches us only when you press send there. We reply to the address you send from.",
-        "how_api": "Your message goes directly to our team. We reply by e-mail.",
+        "how_api": "Your message comes straight to us. We reply by e-mail.",
         "ok": "Thank you. Your message has been received under reference {ref}. We reply by e-mail.",
         "sent": "Your e-mail app should open now. If it does not, write to us directly at",
-        "subject": "Software project", "subject_from": "from",
-        "labels": {"name": "Name", "company": "Company", "problem": "Project and requirements", "outcome": "Desired result"},
-        "err_problem": "Please describe your project briefly.",
+        "subject": "Enquiry", "subject_from": "from",
+        "labels": {"name": "Name", "company": "Company", "problem": "Message", "outcome": "Other information"},
+        "err_problem": "Please write a short message.",
         "nojs": "Write to us at",
         "next_h": "What happens next",
         "next": ["We read your message and reply by e-mail.",
-                 "If we have questions about the requirements, we ask them first.",
-                 "If we can help, you receive a written offer. If we cannot, we say so."],
+                 "If something is unclear, we ask before we answer.",
+                 "If we can help, you get a written offer. If we can’t, we say so."],
         "also_h": "Also welcome",
-        "also": "Specialist knowledge, consultants and possible partners. Write to the same address.",
+        "also": "Wholesalers and refurbishers who would like to work with us. Write to the same address.",
         "direct_h": "Write to us directly",
         "direct": [("General enquiries", f'<a href="mailto:{HELLO}">{HELLO}</a>'),
                    ("Support for existing customers", f'<a href="mailto:{SUPPORT}">{SUPPORT}</a>'),
@@ -898,31 +918,31 @@ CONTACT = {
         "privacy": "How we handle e-mail is described in the <a href=\"/en/privacy/#contact\">privacy policy</a>.",
     },
     "de": {
-        "title": "Beschreiben Sie Ihr Projekt · Logical Knight",
-        "desc": "Schildern Sie uns einen typischen Ablauf. Was erledigen Sie von Hand und wo passieren Fehler? Bitte lassen Sie persönliche Kundendaten weg.",
+        "title": "Kontakt · Logical Knight",
+        "desc": "Fragen zu einem Produkt, einer Stückzahl, einem Angebot oder Ihrem Konto. Wir antworten per E-Mail.",
         "eyebrow": "Kontakt",
-        "h1": "Was möchten Sie ändern?",
-        "lede": "Schildern Sie uns einen typischen Ablauf. Was erledigen Sie von Hand und wo passieren Fehler? Bitte lassen Sie persönliche Kundendaten weg.",
-        "form_h": "Projekt beschreiben",
+        "h1": "Schreiben Sie uns",
+        "lede": "Fragen Sie uns zu einem Produkt, einer Stückzahl, einem Angebot oder Ihrem Konto. Wir lesen jede Nachricht und antworten per E-Mail. Bitte lassen Sie persönliche Daten Ihrer eigenen Kunden weg.",
+        "form_h": "Ihre Nachricht",
         "name": "Ihr Name", "company": "Unternehmen", "optional": "optional",
-        "problem": "Ihr Projekt und Ihre Anforderungen",
-        "problem_hint": "Zum Beispiel: Jede Woche tippen wir Lieferscheine in drei Tabellen ab. Wir brauchen eine Anwendung für fünf Personen, verbunden mit unserer Buchhaltung.",
-        "outcome": "Welches Ergebnis wünschen Sie sich?",
+        "problem": "Ihre Nachricht",
+        "problem_hint": "Zum Beispiel: Wir suchen 30 iPhone 13 in Klasse A oder B. Können Sie die beschaffen, und was würden sie ungefähr kosten?",
+        "outcome": "Was sollten wir sonst noch wissen?",
         "submit": "In meinem E-Mail-Programm öffnen",
         "how": "Damit öffnet sich Ihr E-Mail-Programm mit Ihrer Nachricht. Von dieser Seite wird nichts gesendet; die Nachricht erreicht uns erst, wenn Sie dort auf Senden klicken. Wir antworten an die Adresse, von der Sie schreiben.",
-        "how_api": "Ihre Nachricht geht direkt an unser Team. Wir antworten per E-Mail.",
+        "how_api": "Ihre Nachricht kommt direkt bei uns an. Wir antworten per E-Mail.",
         "ok": "Vielen Dank. Ihre Nachricht ist unter der Nummer {ref} eingegangen. Wir antworten per E-Mail.",
         "sent": "Ihr E-Mail-Programm sollte sich jetzt öffnen. Falls nicht, schreiben Sie uns direkt an",
-        "subject": "Softwareprojekt", "subject_from": "von",
-        "labels": {"name": "Name", "company": "Unternehmen", "problem": "Projekt und Anforderungen", "outcome": "Gewünschtes Ergebnis"},
-        "err_problem": "Bitte beschreiben Sie kurz Ihr Projekt.",
+        "subject": "Anfrage", "subject_from": "von",
+        "labels": {"name": "Name", "company": "Unternehmen", "problem": "Nachricht", "outcome": "Weitere Angaben"},
+        "err_problem": "Bitte schreiben Sie eine kurze Nachricht.",
         "nojs": "Schreiben Sie uns an",
         "next_h": "Wie es weitergeht",
         "next": ["Wir lesen Ihre Nachricht und antworten per E-Mail.",
-                 "Haben wir Fragen zu den Anforderungen, stellen wir sie zuerst.",
+                 "Ist etwas unklar, fragen wir nach, bevor wir antworten.",
                  "Wenn wir helfen können, erhalten Sie ein schriftliches Angebot. Wenn nicht, sagen wir es Ihnen."],
         "also_h": "Ebenfalls willkommen",
-        "also": "Fachwissen, Beraterinnen und Berater und mögliche Partner. Schreiben Sie an dieselbe Adresse.",
+        "also": "Großhändler und Aufbereiter, die mit uns zusammenarbeiten möchten. Schreiben Sie an dieselbe Adresse.",
         "direct_h": "Direkt schreiben",
         "direct": [("Allgemeine Anfragen", f'<a href="mailto:{HELLO}">{HELLO}</a>'),
                    ("Support für bestehende Kunden", f'<a href="mailto:{SUPPORT}">{SUPPORT}</a>'),
