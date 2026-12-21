@@ -313,8 +313,10 @@ HOME = {
 def steps_list(steps: list[tuple[str, str]], cls: str = "steps") -> str:
     if cls == "steps" and len(steps) == 5:
         cls = "steps steps--five"            # one row of five on wide screens, not four and one
+    elif cls == "steps" and len(steps) == 6:
+        cls = "steps steps--six"             # two rows of three, not four and two
     return f'<ol class="{cls}">' + "".join(
-        f'<li><span class="steps__n" aria-hidden="true">{i + 1:02d}</span><h3>{e(h)}</h3><p>{e(p)}</p></li>'
+        f'<li><span class="steps__n" aria-hidden="true">{i + 1:02d}</span><h3>{e(h)}</h3>{f"<p>{e(p)}</p>" if p else ""}</li>'
         for i, (h, p) in enumerate(steps)) + "</ol>"
 
 
@@ -340,14 +342,30 @@ def home(lang: str) -> str:
       <div class="container hero__inner">
         <img class="lk-master" src="{CREST}" alt="" width="{CREST_W}" height="{CREST_H}">
         <p class="hero__word notranslate" translate="no">Logical Knight</p>
-        <h1 id="hero-title">{c["h1"]}</h1>
-        <p class="lede">{b(c["lede"])}</p>
-        <p class="lede">{b(x["home_resale"])}</p>
+        <h1 id="hero-title">{e(x["launch"]["h1"])}</h1>
+        {"".join(f'<p class="lede">{e(t)}</p>' for t in x["launch"]["lede"])}
         <p class="btn-row btn-row--center">
           <a class="btn btn--primary" href="{path("access", lang)}">{x["access_cta"]}</a>
           <a class="btn btn--secondary" href="{b2b.PORTAL}/login">{x["login"]}</a>
         </p>
         <p><a class="link-arrow" href="{path("buying", lang)}">{x["home_how"]}</a></p>
+      </div>
+    </section>
+
+{why_buy_section(lang)}
+
+    <section class="section section--tint" id="international" aria-labelledby="intl-title">
+      <div class="container company-band__inner" data-reveal>
+        <h2 id="intl-title" class="h-xl">{e(x["launch"]["intl_h"])}</h2>
+        <div class="prose prose--lg">{"".join(f"<p>{e(t)}</p>" for t in x["launch"]["intl"])}</div>
+      </div>
+    </section>
+
+    <section class="section" id="how-buying-works" aria-labelledby="quote-title">
+      <div class="container">
+        <div class="section-intro" data-reveal><h2 id="quote-title" class="h-xl">{e(x["launch"]["steps_h"])}</h2></div>
+        <div data-reveal>{steps_list([(t, "") for t in x["launch"]["steps"]])}</div>
+        <p class="btn-row btn-row--center"><a class="btn btn--primary" href="{path("access", lang)}">{x["access_cta"]}</a> <a class="btn btn--secondary" href="{b2b.PORTAL}/login">{x["login"]}</a></p>
       </div>
     </section>
 
@@ -360,18 +378,6 @@ def home(lang: str) -> str:
         </div>
       </div>
     </section>
-
-    <section class="section section--tint" aria-labelledby="quote-title">
-      <div class="container">
-        <div class="section-intro" data-reveal>
-          <h2 id="quote-title" class="h-xl">{c["quote_h"]}</h2>
-          <p class="lede">{c["quote_lede"]}</p>
-        </div>
-        <div data-reveal>{steps_list(quote_steps(lang))}</div>
-      </div>
-    </section>
-
-{why_buy_section(lang)}
 
     <section class="section company-band" aria-labelledby="company-title">
       <div class="container company-band__inner" data-reveal>
@@ -453,11 +459,11 @@ def hardware(lang: str) -> str:
 # --------------------------------------------------------------------------------------------------------------------
 
 def why_buy_section(lang: str) -> str:
-    c = b2b.B2B[lang]["why_buy"]
-    items = "".join(f"<li><strong>{e(h)}</strong> {e(p)}</li>" for h, p in c["items"])
+    c = b2b.B2B[lang]["launch"]
+    items = "".join(f"<li><strong>{e(h)}</strong> {e(p)}</li>" for h, p in c["why"])
     return f'''    <section class="section" id="why-buy" aria-labelledby="why-buy-title">
       <div class="container split" data-reveal>
-        <div><h2 id="why-buy-title" class="h-lg">{e(c["h"])}</h2><p class="lede">{e(c["lede"])}</p></div>
+        <div><h2 id="why-buy-title" class="h-lg">{e(c["why_h"])}</h2></div>
         <ul class="split__body facts">{items}</ul>
       </div>
     </section>'''

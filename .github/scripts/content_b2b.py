@@ -8,6 +8,23 @@ PORTAL = "https://catalogue.logicalknight.com"
 
 B2B = {
     "en": {
+        "launch": {  # owner's homepage wording, 18 Dec 2026
+            "h1": "Technology sourcing that understands your business",
+            "lede": ["Finding the right equipment at the right price takes time. When you’re buying for resale, every euro matters.",
+                     "At Logical Knight, we help businesses source used and refurbished technology from European wholesalers. We compare prices, specifications and equipment conditions to find options that make commercial sense for your business.",
+                     "Whether you’re looking for ten laptops, fifty smartphones or a regular supply of equipment, we’d like to hear what you need."],
+            "why_h": "Why work with us?",
+            "why": [("We understand that you need to make a profit.", "Buying equipment is only part of your business. You still have transportation costs, operating expenses and customers of your own. We keep that in mind when putting together an offer."),
+                    ("We do the searching for you.", "Instead of spending hours contacting different wholesalers and comparing stock lists, send us your requirements and we’ll do the groundwork."),
+                    ("You know what you’re buying.", "We aim to provide clear information about device condition, specifications, testing and missing accessories before you commit to an order.")],
+            "intl_h": "Working with international buyers",
+            "intl": ["We understand that a price that works in Europe may not work in your local market.",
+                     "For businesses importing technology into Africa and other international markets, purchasing decisions depend on more than the equipment price alone.",
+                     "That’s why we take the time to understand your requirements and look for suitable options that leave room for your business to grow."],
+            "steps_h": "How buying works",
+            "steps": ["Request access to our private catalogue.", "We review your business application.", "Browse selected equipment and trade prices once approved.",
+                      "Choose your products or send us a sourcing request.", "We confirm availability and provide a quotation.", "Review the offer and decide whether to proceed."],
+        },
         "why_buy": {"h": 'Why buy from Logical Knight', "lede": 'What you can expect when you send us a request.', "items": [
             ('Clear condition.', 'Each listing states the cosmetic grade, the functional condition, battery health where it is known and what is included. If something is not confirmed, we say so.'),
             ('Security checks first.', 'We only offer phones, tablets and computers once their lock and data erasure status has been checked. Devices still waiting for this stay out of the catalogue.'),
@@ -118,6 +135,23 @@ B2B = {
         },
     },
     "de": {
+        "launch": {
+            "h1": "Beschaffung von IT-Geräten, die Ihr Geschäft versteht",
+            "lede": ["Die richtigen Geräte zum richtigen Preis zu finden, kostet Zeit. Wer für den Wiederverkauf einkauft, muss mit jedem Euro rechnen.",
+                     "Logical Knight hilft Unternehmen, gebrauchte und generalüberholte Technik von europäischen Großhändlern zu beschaffen. Wir vergleichen Preise, Ausstattung und Zustand und suchen Angebote, die sich für Ihr Geschäft rechnen.",
+                     "Ob Sie zehn Laptops, fünfzig Smartphones oder regelmäßig Geräte brauchen: Erzählen Sie uns, was Sie suchen."],
+            "why_h": "Warum mit uns arbeiten?",
+            "why": [("Wir wissen, dass Sie Gewinn machen müssen.", "Der Einkauf ist nur ein Teil Ihres Geschäfts. Dazu kommen Transport, laufende Kosten und Ihre eigenen Kunden. Das berücksichtigen wir, wenn wir ein Angebot zusammenstellen."),
+                    ("Wir übernehmen die Suche.", "Statt stundenlang Großhändler anzuschreiben und Bestandslisten zu vergleichen, schicken Sie uns Ihre Anforderungen, und wir erledigen die Vorarbeit."),
+                    ("Sie wissen, was Sie kaufen.", "Wir informieren Sie verständlich über Zustand, Ausstattung, Prüfung und fehlendes Zubehör, bevor Sie eine Bestellung aufgeben.")],
+            "intl_h": "Zusammenarbeit mit internationalen Käufern",
+            "intl": ["Ein Preis, der in Europa passt, passt nicht unbedingt auf Ihrem Markt.",
+                     "Für Unternehmen, die Technik nach Afrika und in andere internationale Märkte einführen, hängt die Kaufentscheidung von mehr ab als nur vom Gerätepreis.",
+                     "Deshalb nehmen wir uns die Zeit, Ihre Anforderungen zu verstehen, und suchen Angebote, die Ihrem Geschäft Raum zum Wachsen lassen."],
+            "steps_h": "So funktioniert der Einkauf",
+            "steps": ["Sie beantragen Zugang zu unserem privaten Katalog.", "Wir prüfen Ihren Antrag.", "Nach der Freigabe sehen Sie ausgewählte Geräte und Händlerpreise.",
+                      "Sie wählen Produkte aus oder schicken uns eine Beschaffungsanfrage.", "Wir bestätigen die Verfügbarkeit und erstellen ein Angebot.", "Sie prüfen das Angebot und entscheiden, ob Sie bestellen."],
+        },
         "why_buy": {"h": 'Warum bei Logical Knight kaufen', "lede": 'Was Sie erwarten können, wenn Sie uns eine Anfrage senden.', "items": [
             ('Klarer Zustand.', 'Jedes Angebot nennt die optische Klasse, den Funktionszustand, die Akkukapazität, soweit bekannt, und den Lieferumfang. Was nicht bestätigt ist, kennzeichnen wir.'),
             ('Zuerst die Sicherheitsprüfung.', 'Smartphones, Tablets und Computer bieten wir erst an, wenn Sperrstatus und Datenlöschung geprüft sind. Geräte, bei denen das noch aussteht, erscheinen nicht im Katalog.'),
@@ -228,6 +262,23 @@ B2B = {
         },
     },
     "da": {
+        "launch": {
+            "h1": "Indkøb af it-udstyr, der forstår din forretning",
+            "lede": ["Det tager tid at finde det rigtige udstyr til den rigtige pris. Når du køber til videresalg, tæller hver euro.",
+                     "Logical Knight hjælper virksomheder med at skaffe brugt og istandsat teknologi fra europæiske grossister. Vi sammenligner priser, specifikationer og stand for at finde løsninger, der giver mening for din forretning.",
+                     "Uanset om du søger ti bærbare, halvtreds smartphones eller fast levering af udstyr, vil vi gerne høre, hvad du har brug for."],
+            "why_h": "Hvorfor arbejde med os?",
+            "why": [("Vi ved, at du skal tjene penge.", "Indkøbet er kun en del af din forretning. Du har også fragt, driftsomkostninger og dine egne kunder. Det tager vi højde for, når vi sammensætter et tilbud."),
+                    ("Vi gør søgearbejdet for dig.", "I stedet for at bruge timer på at kontakte grossister og sammenligne lagerlister, sender du os dine krav, og vi klarer forarbejdet."),
+                    ("Du ved, hvad du køber.", "Vi giver dig klar besked om stand, specifikationer, test og manglende tilbehør, før du afgiver en ordre.")],
+            "intl_h": "Samarbejde med internationale købere",
+            "intl": ["En pris, der fungerer i Europa, fungerer ikke nødvendigvis på dit lokale marked.",
+                     "For virksomheder, der importerer teknologi til Afrika og andre internationale markeder, afhænger indkøbet af mere end prisen på udstyret.",
+                     "Derfor tager vi os tid til at forstå dine krav og finde løsninger, der giver din forretning plads til at vokse."],
+            "steps_h": "Sådan køber du",
+            "steps": ["Søg om adgang til vores private katalog.", "Vi gennemgår din ansøgning.", "Når du er godkendt, kan du se udvalgt udstyr og forhandlerpriser.",
+                      "Vælg dine produkter, eller send os en indkøbsforespørgsel.", "Vi bekræfter tilgængeligheden og sender et tilbud.", "Du gennemgår tilbuddet og beslutter, om du vil gå videre."],
+        },
         "why_buy": {"h": 'Hvorfor købe hos Logical Knight', "lede": 'Det kan du forvente, når du sender os en forespørgsel.', "items": [
             ('Tydelig stand.', 'Hver vare angiver kosmetisk grad, funktionsstand, batteritilstand, hvor den er kendt, og hvad der følger med. Hvis noget ikke er bekræftet, skriver vi det.'),
             ('Sikkerhed først.', 'Vi tilbyder først telefoner, tablets og computere, når deres låsestatus og datasletning er kontrolleret. Enheder, der stadig venter på det, kommer ikke i kataloget.'),

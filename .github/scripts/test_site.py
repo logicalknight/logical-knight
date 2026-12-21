@@ -714,13 +714,29 @@ class BusinessCustomerPages(unittest.TestCase):
         for lang in LANGS:
             self.assertEqual(self.text("faq", lang).count('<details class="faq__item">'), 19, lang)
 
-    def test_homepage_says_why_to_buy_from_us_with_six_facts(self):
+    def test_homepage_says_why_to_work_with_us_in_three_points(self):
         for lang in LANGS:
             page = self.text("home", lang)
             self.assertIn('id="why-buy"', page, lang)
             sec = page.split('id="why-buy"', 1)[1].split("</section>", 1)[0]
-            self.assertEqual(sec.count("<li>"), 6, lang)
-            self.assertIn(site.b2b.B2B[lang]["why_buy"]["h"], re.sub(r"<[^>]+>", "", sec))
+            self.assertEqual(sec.count("<li>"), 3, lang)
+            self.assertIn(site.b2b.B2B[lang]["launch"]["why_h"], re.sub(r"<[^>]+>", "", sec))
+
+    def test_homepage_opens_with_the_owners_wording_and_both_buttons(self):
+        self.assertIn("Technology sourcing that understands your business", self.text("home", "en"))
+        self.assertIn("every euro matters", self.text("home", "en"))
+        for lang in LANGS:
+            hero = self.text("home", lang).split('class="hero"', 1)[1].split("</section>", 1)[0]
+            self.assertIn(site.b2b.PORTAL + "/login", hero, lang)
+            self.assertIn(site.b2b.B2B[lang]["access_cta"], hero, lang)
+
+    def test_homepage_explains_international_buyers_and_six_buying_steps(self):
+        for lang in LANGS:
+            page = self.text("home", lang)
+            self.assertIn('id="international"', page, lang)
+            steps = page.split('id="how-buying-works"', 1)[1].split("</section>", 1)[0]
+            self.assertEqual(steps.count('class="steps__n"'), 6, lang)
+            self.assertIn(site.b2b.PORTAL + "/login", steps, lang)
 
     def test_registration_goes_to_the_catalogue_site_only(self):
         for lang in LANGS:
